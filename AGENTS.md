@@ -20,7 +20,8 @@ Xây dựng dự án portfolio ứng tuyển Data Analyst Intern với bộ dữ
 
 ## Quy tắc làm việc
 
-- Chỉ đọc dữ liệu trong `data/raw/`. Ghi kết quả xử lý bên ngoài thư mục này và loại trừ dữ liệu gốc cùng dữ liệu trung gian khỏi Git.
+- Chỉ đọc dữ liệu trong `data/raw/` và giữ nguyên từng byte của các tệp nguồn. Git chỉ theo dõi các CSV nguồn có quyền phân phối lại đã xác minh và được liệt kê trong [data/README.md](data/README.md). Kiểm tra nguồn và giấy phép trước khi bổ sung tệp vào danh sách.
+- Lưu dữ liệu trung gian trong `data/processed/`. Loại trừ dữ liệu trung gian, gói ZIP và tệp phụ trợ cục bộ khỏi Git.
 - Không tự tạo bản ghi nguồn, số liệu KPI hoặc kết luận phân tích. Ghi lại các điểm chưa chắc chắn và giới hạn của dữ liệu khi phát hiện.
 - Chỉ triển khai từng giai đoạn khi người dùng yêu cầu. Chỉ commit hoặc push sau khi người dùng xác nhận rõ ràng.
 - Giữ kiến trúc đơn giản. Không tích hợp AI, Machine Learning hoặc hạ tầng Data Engineering ngoài phạm vi phân tích.

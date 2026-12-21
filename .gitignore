@@ -1,8 +1,16 @@
-# Local datasets and generated data
+# Raw data is ignored by default. See data/README.md for the approved CSV files.
 /data/raw/*
 !/data/raw/.gitkeep
+!/data/raw/Candy_Factories.csv
+!/data/raw/Candy_Products.csv
+!/data/raw/Candy_Sales.csv
+!/data/raw/Candy_Targets.csv
+!/data/raw/candy_distributor_data_dictionary.csv
+
+# Generated data and downloaded archives
 /data/processed/*
 !/data/processed/.gitkeep
+*.[zZ][iI][pP]
 
 # Local credentials and environment files
 .env

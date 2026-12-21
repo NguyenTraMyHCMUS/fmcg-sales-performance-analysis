@@ -1,0 +1,2 @@
+# Preserve the original bytes of source CSV files across platforms.
+/data/raw/*.csv -text
