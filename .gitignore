@@ -1,0 +1,45 @@
+# Local datasets and generated data
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Local credentials and environment files
+.env
+.env.*
+credentials.json
+credentials.local.json
+secrets.json
+secrets.local.json
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Power BI local settings and data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# SQL Server local database and backup files
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.trn
+
+# Temporary and editor files
+~$*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.vs/
+*.suo
+
+# Operating system metadata
+.DS_Store
+._*
+__MACOSX/
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,58 @@
+# Kế hoạch triển khai FMCG Sales Performance Analysis
+
+Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ liệu US Candy Distributor của Maven Analytics. Portfolio gồm báo cáo Power BI ba trang, script SQL có thể chạy lại, tài liệu nghiệp vụ và các nhận định kinh doanh đã kiểm chứng.
+
+| Ngày | Trọng tâm | Số giờ |
+| --- | --- | ---: |
+| 1 | Tìm hiểu nghiệp vụ và dữ liệu | 4 |
+| 2 | Làm sạch và mô hình hóa dữ liệu | 5 |
+| 3 | Phân tích khám phá dữ liệu bằng SQL | 4 |
+| 4 | DAX và trang Sales Overview | 5 |
+| 5 | Phân tích sản phẩm và chỉ tiêu | 5 |
+| 6 | Kiểm chứng số liệu và viết nhận định kinh doanh | 4 |
+| 7 | Hoàn thiện tài liệu và portfolio | 4 |
+| | **Tổng cộng** | **31** |
+
+## Ngày 1 — Tìm hiểu nghiệp vụ và dữ liệu
+
+- Xác định người đọc báo cáo, câu hỏi nghiệp vụ và phạm vi của từng trang.
+- Đọc từ điển nguồn và kiểm tra các tệp để xác định ý nghĩa các trường, mỗi dòng đại diện cho điều gì, khóa và phạm vi thời gian. Xác minh mức chi tiết và kỳ áp dụng của chỉ tiêu. Ghi lại những điểm còn chưa rõ.
+- Ghi định nghĩa KPI dựa trên các trường đã xác minh, gồm quy tắc tổng hợp và cách KPI thay đổi khi áp dụng bộ lọc.
+- **Đầu ra** — Yêu cầu nghiệp vụ, từ điển dữ liệu dự án và định nghĩa KPI có ghi những câu hỏi còn mở.
+
+## Ngày 2 — Làm sạch và mô hình hóa dữ liệu
+
+- Tạo bảng và nạp dữ liệu nguồn vào SQL Server. Kiểm tra số dòng, chuyển đổi kiểu dữ liệu, giá trị thiếu, khóa trùng và các bản ghi không khớp khi nối bảng.
+- Ghi rõ lý do của các quy tắc làm sạch rồi áp dụng bằng SQL. Mô hình hóa doanh số và chỉ tiêu theo mức chi tiết của từng bảng, sau đó kiểm tra kiểu quan hệ giữa các bảng, chẳng hạn quan hệ một-nhiều.
+- **Đầu ra** — Các script từ `01_create_tables.sql` đến `04_data_modeling.sql`, kèm tài liệu mô tả quyết định làm sạch và quan hệ giữa các bảng.
+
+## Ngày 3 — Phân tích khám phá dữ liệu bằng SQL
+
+- Dùng T-SQL để khám phá xu hướng doanh số và khả năng sinh lời của sản phẩm. Phân tích mức độ hoàn thành chỉ tiêu trong phạm vi dữ liệu cho phép so sánh.
+- Lưu số liệu tổng và một số kết quả theo nhóm để đối chiếu với Power BI. Ghi bộ lọc và khoảng thời gian dùng trong từng phép so sánh.
+- **Đầu ra** — `05_data_analysis.sql` với các truy vấn có thể chạy lại và kết quả SQL dùng để kiểm chứng báo cáo.
+
+## Ngày 4 — DAX và trang Sales Overview
+
+- Kết nối mô hình Power BI với dữ liệu đã chuẩn bị trong SQL Server. Kiểm tra quan hệ giữa các bảng và cách bộ lọc ảnh hưởng đến kết quả.
+- Viết measure DAX theo các định nghĩa doanh số đã xác minh và xây dựng trang **Sales Overview**. Đối chiếu các số liệu chính và xu hướng với SQL.
+- **Đầu ra** — Trang Sales Overview và các measure DAX được sử dụng trên trang.
+
+## Ngày 5 — Phân tích sản phẩm và chỉ tiêu
+
+- Xây dựng trang **Product Performance** để so sánh doanh số và khả năng sinh lời giữa các nhóm sản phẩm phù hợp.
+- Xây dựng trang **Target Performance** để so sánh kết quả thực tế với chỉ tiêu ở cùng mức tổng hợp và kỳ đã xác minh. Ghi cách xử lý trường hợp thiếu chỉ tiêu hoặc bộ lọc nằm ngoài phạm vi áp dụng của chỉ tiêu.
+- **Đầu ra** — Hai trang Product Performance và Target Performance, hoàn tất báo cáo ba trang.
+
+## Ngày 6 — Kiểm chứng số liệu và viết nhận định kinh doanh
+
+- Đối chiếu Power BI và SQL theo cùng điều kiện lọc và kỳ. Dùng Excel để kiểm tra mẫu một số bản ghi hoặc số liệu tổng hợp, thử các tương tác trên báo cáo và xử lý hoặc ghi lại chênh lệch.
+- Viết nhận định dựa trên kết quả đã kiểm chứng, nêu rõ chỉ số, nhóm được phân tích, thời gian, ý nghĩa đối với quyết định kinh doanh và giới hạn.
+- **Đầu ra** — `docs/data_validation.md` và `docs/business_insights.md`.
+
+## Ngày 7 — Hoàn thiện tài liệu và portfolio
+
+- Hoàn thiện `README.md` với mục tiêu nghiệp vụ, nguồn dữ liệu, hướng dẫn thiết lập, thứ tự chạy SQL, ảnh chụp báo cáo và liên kết đến tài liệu liên quan.
+- Rà soát dự án từ góc nhìn nhà tuyển dụng và kiểm tra xem người khác có thể hiểu và tái lập phân tích hay không. Xác định các tệp có thể chia sẻ trước khi chuẩn bị portfolio trên GitHub.
+- Sau khi hoàn thành dự án, hỗ trợ chuyển `README.md` và các tài liệu cần thiết cho portfolio sang tiếng Anh theo yêu cầu của người dùng.
+- **Đầu ra** — Repository đã rà soát, README, ảnh chụp và tệp báo cáo. Chỉ commit hoặc push sau khi người dùng xác nhận rõ ràng.
