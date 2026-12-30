@@ -1,4 +1,4 @@
-"""Test the KPI formulas and print reference values (docs/kpi_definitions.md, section 6)."""
+"""Test the KPI formulas and print reference values (docs/kpi_definitions.md)."""
 import csv
 from decimal import Decimal
 
@@ -25,10 +25,39 @@ def show(label, values):
     print(f"  {label}: " + ", ".join(text))
 
 
+def baseline_checks(rows, names):
+    """Show how a Top N or low-margin list would distort shares and the Q6 benchmark."""
+    print("\nFixed baselines, 2024 (all products in scope) against distorted ones")
+    products = group_by(rows, lambda r: r["Product ID"])
+    ranked = sorted(products, key=lambda pid: (-total(products[pid], "Sales"), pid))
+    overall = margin(rows)
+    cumulative = Decimal(0)
+    for pid in ranked[:5]:
+        sales = total(products[pid], "Sales")
+        cumulative += sales
+        print(f"  {names[pid]}: share {sales / total(rows, 'Sales'):.2%}, cumulative {cumulative / total(rows, 'Sales'):.2%},"
+              f" share if the denominator were the Top 5: {sales / sum(total(products[p], 'Sales') for p in ranked[:5]):.2%}")
+    low = [pid for pid in ranked if margin(products[pid]) < overall]
+    print(f"  overall margin {overall:.2%}; margin of the low-margin list only"
+          f" {margin([r for pid in low for r in products[pid]]):.2%}")
+    print("  products below the overall margin, by sales:")
+    for pid in low:
+        print(f"    {names[pid]}: margin {margin(products[pid]):.2%}, sales {total(products[pid], 'Sales')}, lines {len(products[pid])}")
+
+
+def products_without_sales(years, names):
+    print("\nCatalog products without sales, by year")
+    for year, group in years.items():
+        sold = {r["Product ID"] for r in group}
+        print(f"  {year}: {[name for pid, name in names.items() if pid not in sold]}")
+
+
 def main():
     with unchanged_raw_data():
         rows = load_sales()
         division = load_product_divisions()
+        with open(RAW_DIR / "Candy_Products.csv", newline="", encoding="utf-8") as handle:
+            names = {row["Product ID"]: row["Product Name"] for row in csv.DictReader(handle)}
         with open(RAW_DIR / "Candy_Targets.csv", newline="", encoding="utf-8") as handle:
             targets = {row["Division"]: Decimal(row["Target"]) for row in csv.DictReader(handle)}
         years = {year: group for year, group in sorted(group_by(rows, lambda r: r["Order Date"][:4]).items())}
@@ -72,6 +101,9 @@ def main():
               f" variance {sum(actual.values()) - sum(targets.values())},"
               f" achievement {sum(actual.values()) / sum(targets.values()):.2%}")
         print(f"  average of 3 division achievements, incorrect: {sum(actual[n] / t for n, t in targets.items()) / 3:.2%}")
+
+        baseline_checks(years["2024"], names)
+        products_without_sales(years, names)
 
 
 if __name__ == "__main__":

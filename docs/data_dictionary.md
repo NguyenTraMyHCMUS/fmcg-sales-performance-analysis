@@ -2,7 +2,7 @@
 
 **Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu và trường ở mục 7 là đề xuất, sẽ chốt ở Day 2.
 
-Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường **đề xuất** tạo trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
+Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường **đề xuất** tạo trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Mã B được dẫn từ [business_requirements.md](business_requirements.md), mục 9. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
 
 ## 1. Tổng quan
 
@@ -52,7 +52,7 @@ Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và 
 | `Division` | `VARCHAR(20)` | Ngành hàng. **Phân loại chuẩn của dự án** (D4) | Có | Chocolate 5 sản phẩm, Sugar 6, Other 4 |
 | `Product Name` | `VARCHAR(100)` | Tên sản phẩm | Có | Một tên viết không đều: `Wonka Bar -Scrumdiddlyumptious` thiếu khoảng trắng sau dấu gạch |
 | `Factory` | `VARCHAR(50)` | Nhà máy sản xuất. **Khóa ngoại** đến `Candy_Factories` | Có | Là nhà máy theo danh mục, không phải nơi gửi thực tế (D10, A5) |
-| `Product ID` | `VARCHAR(20)` | Mã sản phẩm. **Khóa chính** | Có | Duy nhất 15/15 |
+| `Product ID` | `VARCHAR(20)` | Mã sản phẩm. **Khóa chính** | Có | Duy nhất 15/15. Danh sách sản phẩm trong báo cáo lấy từ đây, để giữ cả sản phẩm không có giao dịch trong kỳ (B14) |
 | `Unit Price` | `DECIMAL(10,2)` | Giá bán một đơn vị | Kiểm tra Sales | Không đổi trong bốn năm |
 | `Unit Cost` | `DECIMAL(10,2)` | Chi phí sản xuất một đơn vị | Kiểm tra Cost | Không đổi trong bốn năm |
 

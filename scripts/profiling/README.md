@@ -7,7 +7,7 @@ Các script này tái lập kết quả khảo sát khóa đơn hàng trong [doc
 | `order_id_profile.py` | Cấu trúc `Order ID`, dòng lặp, tiền tố, `Customer ID` | 5 (dòng có nội dung lặp), 6.1–6.4 |
 | `order_key_candidates.py` | So sánh 8 khóa ứng viên, hai tiền tố bất thường, đơn Canada, tác động KPI, tính không cộng dồn của Estimated Orders | 6.4–6.7, 6.9 |
 | `question_feasibility.py` | Số dòng và số tháng có dữ liệu theo từng nhóm phân tích | [business_requirements.md](../../docs/business_requirements.md), mục 6 |
-| `kpi_reference_values.py` | Tính thử KPI, kiểm tra biên lợi nhuận ở cấp tổng hợp và giá trị đối chiếu | [kpi_definitions.md](../../docs/kpi_definitions.md), mục 3, 4 và 6 |
+| `kpi_reference_values.py` | Tính thử KPI, kiểm tra biên lợi nhuận ở cấp tổng hợp, mẫu số của tỷ trọng, sản phẩm không phát sinh doanh số và giá trị đối chiếu | [kpi_definitions.md](../../docs/kpi_definitions.md), mục 3–6 |
 | `superstore_reference_check.py` | Đối chiếu với Sample Superstore (tùy chọn, cần tệp ngoài) | 6.8 |
 | `common.py` | Đọc dữ liệu, định nghĩa khóa ứng viên, kiểm tra mã băm | |
 

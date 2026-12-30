@@ -56,7 +56,7 @@ Phần này chỉ xác định nội dung. Bố cục và loại biểu đồ s�
 | **KPI bắt buộc** | Total Sales, Total Units, Gross Profit, Gross Profit Margin %, YoY Sales Growth %, YoY Units Growth %, YoY Gross Profit Growth %, Sales Share % | Total Sales, Gross Profit, Gross Profit Margin %, Sales Share %, Gross Profit Share %, Cumulative Sales Share % | Actual Sales 2024, Sales Target 2024, Target Variance, Target Achievement % |
 | **KPI tùy chọn** | Estimated Orders, Estimated AOV và tăng trưởng của hai chỉ số này | Margin Mix Effect (pp) | Cumulative Sales 2024 |
 | **Chiều phân tích** | Năm, quý, tháng, Region, Country | Division, Product, Factory | Division, Product (chỉ cho thực tế) |
-| **Bộ lọc người dùng** | Year, Country, Region, Division | Year, Country, Region, Division | Division |
+| **Bộ lọc người dùng** | Year, Country, Region, Division. Biểu đồ so sánh tháng không theo Year (B12) | Year, Country, Region, Division | Division, chỉ cho phần chi tiết sản phẩm (B11) |
 | **Phạm vi cố định** | Không có | Không có | Năm 2024, gồm Hoa Kỳ và Canada |
 
 **Quy tắc bắt buộc**
@@ -67,15 +67,41 @@ Phần này chỉ xác định nội dung. Bố cục và loại biểu đồ s�
 - Trạng thái chỉ tiêu chỉ có hai mức: Achieved (từ 100% trở lên) và Not Achieved (dưới 100%). Nguồn không có ngưỡng cảnh báo, nên không tự đặt thêm mức trung gian (B5).
 - Dòng tổng của Estimated Orders phải đếm lại số khóa phân biệt, không cộng các dòng con (D3).
 - Mọi giá trị tiền hiển thị không kèm ký hiệu tiền tệ (D6).
+- Mẫu số của các tỷ trọng và biên chung của Q6 chỉ thay đổi theo Year, Country, Region và Division do người dùng chọn. Top N, danh sách biên thấp và việc bấm vào một sản phẩm không được làm thay đổi chúng (B13).
+- Biểu đồ và bảng theo sản phẩm giữ đủ sản phẩm trong danh mục. Sản phẩm không có giao dịch hiển thị doanh số bằng 0 và biên “–” (B14).
+
+### 5.1 Tương tác trên trang Target Performance
+
+Trang có hai vùng với phạm vi khác nhau.
+
+| Thành phần | Phạm vi | Phản ứng khi chọn Division |
+| --- | --- | --- |
+| Thẻ KPI toàn công ty | Cả ba Division, năm 2024, Hoa Kỳ và Canada | **Không đổi** |
+| Biểu đồ so sánh ba Division với chỉ tiêu | Luôn đủ ba Division, năm 2024, Hoa Kỳ và Canada | **Giá trị không đổi, luôn đủ ba cột.** Khi bấm trực tiếp vào một cột, Power BI có thể làm mờ các cột còn lại, nhưng số liệu giữ nguyên |
+| Biểu đồ lũy kế của Q11 (tùy chọn) | Như biểu đồ so sánh | **Không đổi** |
+| Chi tiết sản phẩm của Q10 | Năm 2024, Hoa Kỳ và Canada | **Lọc theo Division được chọn.** Khi chưa chọn, hiển thị cả 15 sản phẩm |
+
+Cần kiểm soát mọi nguồn có thể thay đổi phạm vi:
+
+| Nguồn tương tác | Tác động được phép |
+| --- | --- |
+| Slicer Division | Chỉ lọc phần chi tiết sản phẩm |
+| Bấm vào một cột trong biểu đồ ba Division | Chỉ lọc phần chi tiết sản phẩm, giống slicer |
+| Bấm vào một sản phẩm trong phần chi tiết | Không tác động đến thành phần nào khác |
+| Bấm vào biểu đồ lũy kế | Không tác động đến thành phần nào khác |
+| Bộ lọc Year, Country, Region từ hai trang kia hoặc ở cấp báo cáo | Không tác động đến trang này |
+
+Khi triển khai ở Day 5, dùng hai lớp bảo vệ: tắt tương tác giữa các biểu đồ theo bảng trên, và viết measure của KPI toàn công ty sao cho phạm vi luôn cố định dù có bộ lọc lọt vào. Phần chi tiết sản phẩm phải ghi rõ Division đang được chọn.
 
 ## 6. Khả năng đáp ứng của dữ liệu
 
-Số liệu dưới đây lấy từ [question_feasibility.py](../scripts/profiling/question_feasibility.py). Chúng giới hạn cách đặt câu hỏi và cách đọc kết quả.
+Số liệu dưới đây lấy từ [question_feasibility.py](../scripts/profiling/question_feasibility.py) và [kpi_reference_values.py](../scripts/profiling/kpi_reference_values.py). Chúng giới hạn cách đặt câu hỏi và cách đọc kết quả.
 
 | Quan sát | Hệ quả đối với yêu cầu |
 | --- | --- |
 | Giá và chi phí đơn vị của cả 15 sản phẩm không đổi trong bốn năm. | Biên lợi nhuận gộp của từng sản phẩm là hằng số. Không phân tích xu hướng biên theo sản phẩm hoặc tác động của giá. Biên chung chỉ thay đổi do cơ cấu sản phẩm (Q7). |
 | Bảy sản phẩm có 3–10 dòng trong bốn năm: toàn bộ sáu sản phẩm Sugar và Fizzy Lifting Drinks. | Vẫn hiển thị và tính vào mọi KPI. Gắn cảnh báo cỡ mẫu nhỏ, nhất là khi đọc xu hướng hoặc tăng trưởng. |
+| Mỗi năm có 1–4 sản phẩm không có giao dịch. Năm 2024 là Fun Dip. | Giữ sản phẩm trong danh mục, ghi doanh số bằng 0 và không tính biên (B14). Đây là không phát sinh doanh số, không phải thiếu dữ liệu. |
 | Sugar có 34 dòng, phát sinh ở 21/48 tháng. Năm 2024 có 13 dòng. | Báo cáo mức hoàn thành chỉ tiêu của Sugar kèm số dòng và cảnh báo cỡ mẫu nhỏ. |
 | Theo Region và tháng, 47/192 ô có dưới 30 dòng, thấp nhất là 3. Theo Region và quý, không ô nào dưới 43 dòng. | Ưu tiên so sánh khu vực theo quý hoặc năm, và xem xu hướng tháng ở cấp toàn công ty. |
 | Canada có 200 dòng, phát sinh ở 37/48 tháng và có dấu hiệu lặp mẫu đơn (L9). | Tính Canada vào tổng, nhưng không nhận định riêng về xu hướng Canada. |
@@ -101,17 +127,20 @@ Số liệu dưới đây lấy từ [question_feasibility.py](../scripts/profil
 4. Doanh số thực tế 2024 trên trang Target Performance bằng 46.968,11 và tổng chỉ tiêu bằng 45.000.
 5. Mỗi nhận định nêu rõ chỉ số, phạm vi, thời gian và giới hạn, và dẫn được về một truy vấn SQL.
 6. Giao diện báo cáo dùng tiếng Anh. Các giả định ảnh hưởng đến cách đọc số liệu được ghi ngay trên trang liên quan.
+7. Trên trang Target Performance, khi chọn Sugar bằng slicer hoặc bấm vào cột Sugar, KPI toàn công ty vẫn là 46.968,11, 45.000 và 104,37%, và biểu đồ vẫn đủ ba Division. Phần chi tiết hiển thị sáu sản phẩm Sugar với tổng 117,40, trong đó Fun Dip bằng 0.
+8. Khi bật Top 5 trên trang Product Performance ở năm 2024, tổng Sales Share % của năm sản phẩm bằng 92,36% và biên chung vẫn là 65,90%.
+9. Khi chọn bất kỳ năm nào trên trang Sales Overview, biểu đồ so sánh tháng vẫn hiển thị đủ bốn năm 2021–2024.
 
-Các giá trị ở tiêu chí 2–4 giữ cả 313 dòng nghi trùng (D2).
+Các giá trị ở tiêu chí 2–4, 7 và 8 giữ cả 313 dòng nghi trùng (D2).
 
 ## 9. Quyết định nghiệp vụ
 
-Người dùng xác nhận B1–B10 ngày 2026-12-31.
+Người dùng xác nhận B1–B14 ngày 2026-12-31.
 
 | Mã | Quyết định |
 | --- | --- |
 | B1 | Người đọc chính là Sales Manager. Product Manager và Division Manager là người đọc phụ. |
-| B2 | Kỳ hiển thị mặc định của Sales Overview và Product Performance là năm 2024, so với năm 2023. Người đọc có thể chọn năm khác. |
+| B2 | Kỳ hiển thị mặc định của Sales Overview và Product Performance là năm 2024, so với năm 2023. Người đọc có thể chọn năm khác. Biểu đồ so sánh tháng là ngoại lệ (B12). |
 | B3 | Nhóm có dưới 30 dòng bán hàng được gắn cảnh báo khi diễn giải. Đây là quy ước của dự án, không phải tiêu chuẩn kiểm định thống kê và không phải điều kiện loại bỏ dữ liệu. |
 | B4 | Các câu hỏi Should (Q4, Q7, Q8, Q11) được giữ lại và chỉ làm khi phần Must đã xong. |
 | B5 | Trạng thái chỉ tiêu có hai mức: Achieved (từ 100% trở lên) và Not Achieved (dưới 100%). |
@@ -120,3 +149,7 @@ Người dùng xác nhận B1–B10 ngày 2026-12-31.
 | B8 | Doanh số lũy kế chỉ được so với chỉ tiêu cả năm. |
 | B9 | Estimated Orders và Estimated AOV là KPI tùy chọn, dùng khóa đơn hàng suy luận theo D3. |
 | B10 | Q6 liệt kê các sản phẩm có biên thấp hơn biên chung trong cùng kỳ và phạm vi phân tích, xếp theo doanh số giảm dần. Không mặc định mọi sản phẩm trong danh sách đều bán chạy. |
+| B11 | Trên trang Target Performance, KPI toàn công ty và biểu đồ ba Division luôn giữ phạm vi năm 2024, gồm Hoa Kỳ và Canada. Chọn Division chỉ để xem chi tiết sản phẩm. Quy tắc áp dụng cho cả slicer và cross-filter (mục 5.1). |
+| B12 | Q2 so sánh doanh số theo tháng giữa bốn năm 2021–2024, không phụ thuộc năm đang chọn. Mùa vụ chỉ được diễn giải ở mức mô tả. |
+| B13 | Mẫu số của Sales Share %, Gross Profit Share %, Cumulative Sales Share % và biên chung của Q6 giữ các bộ lọc nghiệp vụ của người dùng, nhưng không bị ảnh hưởng bởi sản phẩm đang xét, Top N hoặc danh sách biên thấp. |
+| B14 | Sản phẩm không có giao dịch trong kỳ vẫn nằm trong danh mục, có doanh số bằng 0 và không có biên lợi nhuận thực tế. Trường hợp này được phân biệt với thiếu dữ liệu. |

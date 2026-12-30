@@ -6,7 +6,7 @@
 
 **Cập nhật ngày 2026-12-22.** Sau khi người dùng review, tài liệu bổ sung mục 6 về khảo sát `Order ID` và mục 10 tổng hợp quyết định, giả định nghiệp vụ và hạn chế dữ liệu. Mã SHA-256 của cả 6 CSV không đổi trước và sau lần khảo sát bổ sung.
 
-**Cập nhật ngày 2026-12-31.** Bổ sung so sánh khóa đơn hàng suy luận, đối chiếu với bộ dữ liệu Sample Superstore (mục 6.4–6.9) và các quyết định mới (mục 10). Script tái lập mục 6 và hướng dẫn chạy nằm trong [scripts/profiling/](../scripts/profiling/README.md). Mã SHA-256 của cả 6 CSV vẫn không đổi trước và sau khi khảo sát.
+**Cập nhật ngày 2026-12-31.** Bổ sung so sánh khóa đơn hàng suy luận, đối chiếu với bộ dữ liệu Sample Superstore (mục 6.4–6.9) và các quyết định mới (mục 10). Script tái lập mục 6 và hướng dẫn chạy nằm trong [scripts/profiling/](../scripts/profiling/README.md). Mã SHA-256 của cả 6 CSV vẫn không đổi trước và sau khi khảo sát. Các câu mô tả ở mục 3–5 và 7–10 được chỉnh theo quyết định D1–D10 và B1–B14, số liệu khảo sát giữ nguyên.
 
 Dùng bộ đọc CSV có xử lý dấu nháy và trường JSON, phân tích ngày theo `YYYY-MM-DD` và dùng số thập phân chính xác để đối chiếu tiền. Số dòng dưới đây tính sau header. Ô thiếu là ô trống hoặc chỉ có khoảng trắng. Phép kiểm tra cũng dò các token như `NULL`, `N/A` và `NaN`. Trùng toàn dòng được kiểm tra trên mọi cột của bản ghi có nội dung. Dòng rỗng trong từ điển được đếm riêng khi mô tả cấu trúc. Mọi phép so sánh và thử nghiệm đều thực hiện trong bộ nhớ.
 
@@ -100,8 +100,8 @@ Kiểu dưới đây được suy ra từ chuỗi trong CSV, gồm cả ý nghĩ
 | Targets | 2 | 2 | Tên cột khớp. Mô tả `Target` ghi **“Sales Target 2024”**. |
 | US Zips | 16 | 18 | Hai cột có trong CSV và thiếu mô tả trong từ điển Maven là `county_names_all` và `county_fips_all`. |
 
-- Cụm mô tả `Order ID` là mã nhận diện order phù hợp với việc mã có thể lặp theo dòng. Dữ liệu chưa chứng minh mã này đại diện cho một đơn hàng hoàn chỉnh trong hệ thống nguồn.
-- `Ship Date` được mô tả là ngày gửi hàng. Tất cả chênh lệch đã đo cho thấy ngày này cần được xác minh trước khi dùng cho phân tích vận chuyển.
+- Từ điển mô tả `Order ID` là mã đơn hàng duy nhất, nhưng mã này lặp trên nhiều dòng và chứa cả mã sản phẩm. Dự án không dùng nó làm khóa đơn hàng mà dùng khóa suy luận theo D3 (mục 6.9).
+- `Ship Date` được mô tả là ngày gửi hàng. Các chênh lệch đã đo cho thấy trường này không dùng được cho phân tích vận chuyển. Dự án giữ trường nhưng không dùng (D1).
 - Với bảng ZIP, toàn bộ `zcta = TRUE` phù hợp với việc `parent_zcta` vắng mặt. Từ điển mô tả dân số và mật độ gắn với ZCTA, song cùng 17 ZCTA thiếu cả hai ước tính. Giá trị 0 là giá trị có ghi nhận, khác với ô trống.
 - Với hai cột ZIP thiếu mô tả, 33.787/33.787 tập mã trong `county_fips_all` khớp các khóa của `county_weights`. Số phần tử tên và mã bằng nhau trên mọi dòng. Có 124 tổng trọng số khác 100 đúng tuyệt đối, tất cả lệch tối đa 0,01 điểm phần trăm. Mẫu phù hợp với làm tròn trọng số. Tài liệu SimpleMaps xác nhận các mã là những county giao với ZIP. [Mô tả quan hệ ZIP và county của SimpleMaps](https://faqs.simplemaps.com/article/51-how-are-county-relationships-determined-in-the-us-zip-codes-database)
 
@@ -118,10 +118,10 @@ Kiểu dưới đây được suy ra từ chuỗi trong CSV, gồm cả ý nghĩ
 
 | Quan hệ kiểm tra | Kết quả trên dữ liệu nguồn | Hệ quả phân tích |
 | --- | --- | --- |
-| Sales → Products qua `Product ID` | Nhiều–một. 10.194/10.194 dòng Sales khớp đúng một mã. Cả 15 mã có giao dịch. Tên sản phẩm khớp đủ 10.194 dòng, division lệch 6 dòng. | Có thể dùng mã sản phẩm để đối soát giá, chi phí và nhà máy. Cần chọn trường division cho phân tích theo ngành hàng. |
+| Sales → Products qua `Product ID` | Nhiều–một. 10.194/10.194 dòng Sales khớp đúng một mã. Cả 15 mã có giao dịch. Tên sản phẩm khớp đủ 10.194 dòng, division lệch 6 dòng. | Dùng mã sản phẩm để đối soát giá, chi phí và nhà máy, và để lấy Division chuẩn từ Products (D4). |
 | Products → Factories qua `Factory` | Nhiều–một. 15/15 sản phẩm khớp một nhà máy, cả 5 nhà máy có sản phẩm. | Doanh số theo nhà máy chỉ phản ánh phân bổ theo nhà máy được gán trong danh mục. Sales không có trường nhà máy thực tế của lô hàng. |
 | Sales và Products → Targets qua `Division` | Mỗi division trong 10.194 dòng Sales và 15 mã Products đều có một dòng mục tiêu. Ba division đều xuất hiện năm 2024. | Tổng hợp actuals về cấp division trong đúng kỳ trước khi so với chỉ tiêu. Nếu chép chỉ tiêu sang từng dòng Sales năm 2024 rồi cộng, tổng thành 88.485.000 theo division trong Sales, trong khi tổng ba dòng chỉ tiêu là 45.000. |
-| Sales Hoa Kỳ → US Zips qua `Postal Code = zip` | Nhiều–một. 9.994/9.994 dòng khớp chính xác, bao phủ 631 mã ZIP. 200 dòng Canada nằm ngoài phạm vi tra cứu. | Chỉ dùng tọa độ ZIP cho phạm vi Hoa Kỳ. Các ca lệch tên thành phố cần giữ riêng khi đối chiếu địa danh. |
+| Sales Hoa Kỳ → US Zips qua `Postal Code = zip` | Nhiều–một. 9.994/9.994 dòng khớp chính xác, bao phủ 631 mã ZIP. 200 dòng Canada nằm ngoài phạm vi tra cứu. | Bảng ZIP chỉ dùng để kiểm chứng địa lý Hoa Kỳ (D9), không vào pipeline chính. |
 
 Trên cả 10.194 dòng, `Order ID` chứa mã US hoặc CA phù hợp với quốc gia, năm khớp `Order Date`, cùng `Customer ID` và `Product ID` của dòng. Có 1.373 mã `Order ID` xuất hiện trên nhiều dòng, tối đa 5. Trong từng nhóm mã, ngày đặt, ngày gửi, sản phẩm, khách, phương thức và các trường địa lý kiểm tra đều nhất quán. `Customer ID` có 5.044 giá trị và 28 mã xuất hiện ở cả hai quốc gia. Grain dòng sản phẩm và việc đếm mã phân biệt đã được kiểm tra. Mục 6 khảo sát chi tiết khả năng dùng `Order ID` làm khóa đơn hàng, ứng viên khóa đơn hàng thay thế và dấu hiệu về `Customer ID`.
 
@@ -134,15 +134,15 @@ Trên cả 10.194 dòng, `Order ID` chứa mã US hoặc CA phù hợp với qu�
 | `Cost = Units × Unit Cost` từ Products | 10.194 | 0 |
 | `Gross Profit = Units × (Unit Price − Unit Cost)` từ Products | 10.194 | 0 |
 
-Tổng trên bản gốc để đối soát là **141.783,63 Sales**, **48.340,83 Cost**, **93.442,80 Gross Profit** và **38.654 Units**. Không có dòng nào có doanh số, chi phí, lãi gộp hoặc số lượng bằng 0 hay âm. Cả 15 sản phẩm có `Unit Price > Unit Cost`. Dòng có doanh số lớn nhất là `Row ID = 366`, gồm 13 đơn vị `OTH-LIC-15000` với giá danh mục 20 mỗi đơn vị, khớp doanh số 260. Các tệp không cung cấp mã tiền tệ, tỷ giá, cờ hoàn trả, thuế hay chi phí vận chuyển. Vì vậy danh xưng tiền tệ và phạm vi chi phí cần được xác nhận trước khi diễn giải tài chính.
+Tổng trên bản gốc để đối soát là **141.783,63 Sales**, **48.340,83 Cost**, **93.442,80 Gross Profit** và **38.654 Units**. Không có dòng nào có doanh số, chi phí, lãi gộp hoặc số lượng bằng 0 hay âm. Cả 15 sản phẩm có `Unit Price > Unit Cost`. Dòng có doanh số lớn nhất là `Row ID = 366`, gồm 13 đơn vị `OTH-LIC-15000` với giá danh mục 20 mỗi đơn vị, khớp doanh số 260. Các tệp không cung cấp mã tiền tệ, tỷ giá, cờ hoàn trả, thuế hay chi phí vận chuyển. Vì vậy dự án không gắn đơn vị tiền tệ (D6), và khả năng sinh lời chỉ dừng ở lợi nhuận gộp (L5).
 
-| Vấn đề | Bằng chứng chắc chắn | Giả thuyết hoặc việc cần xác minh |
+| Vấn đề | Bằng chứng chắc chắn | Diễn giải và cách xử lý đã chốt |
 | --- | --- | --- |
 | **Cao — Ngày gửi hàng** | Cả 10.194 dòng có `Ship Date` muộn hơn `Order Date` từ 2.000 đến 2.011 ngày, trung vị 2.004. Cả 547 dòng `Same Day` vẫn lệch 2.000–2.001 ngày. Ví dụ `Row ID = 430` có ngày đặt 2021-05-04 và ngày gửi 2026-10-25. | Đối chiếu ở mục 6.8 cho thấy `Ship Date` bằng đúng ngày gửi trong Sample Superstore cộng 2.000 ngày trên cả 10.194 dòng. Maven không ghi nhận việc dịch ngày này. Theo quyết định D1 ở mục 10, giữ nguyên trường này nhưng không dùng để tính KPI thời gian giao hàng. |
 | **Cao — Dòng có nội dung lặp** | Bỏ riêng `Row ID` khỏi tiêu chí so sánh cho thấy 307 nhóm trùng và 313 dòng dư, tất cả thuộc Chocolate. Ví dụ `Row ID` 40 và 42 giống nhau trên 17 cột còn lại. Về độ nhạy, 313 dòng dư mang 3.499,51 Sales, khoảng 2,47% tổng gốc. Riêng 2024 có 103 dòng dư với 1.136,90 Sales. Mục 6.2 cho thấy số cặp dòng trùng `Units` trong cùng `Order ID` (319) gần bằng mức kỳ vọng nếu trùng ngẫu nhiên (318,6). | Bằng chứng hiện có không ủng hộ giả thuyết lặp kỹ thuật. Ở mục 6.8, 305/307 nhóm ứng với các sản phẩm gốc khác nhau. Hai nhóm còn lại (`Row ID` 391–392 và 1699–1700) cũng lặp trong dữ liệu tham chiếu. Theo quyết định D2, giữ cả 313 dòng trong số liệu chính và thực hiện Sensitivity Analysis ở Day 2. |
 | **Cao — Division lệch danh mục** | Sáu dòng của `OTH-FIZ-56000` (Fizzy Lifting Drinks) được gán `Sugar` trong Sales và `Other` trong Products. Hai dòng năm 2024 có tổng Sales 26,25. Tổng doanh số toàn bảng không đổi khi chỉ thay đổi cách phân nhóm. | Nguồn không cho biết bên nào đúng. Theo quyết định D4, dùng Division từ Products làm phân loại chuẩn của project và giữ Division gốc của Sales để đối soát. |
-| **Trung bình — Địa lý và kiểu mã** | 449 dòng Hoa Kỳ có ZIP bắt đầu bằng 0, thuộc 52 mã. Sau tra ZIP, tên bang khớp cả 9.994 dòng và tên thành phố lệch ở 1.215 dòng thuộc 38 ZIP. Ví dụ `New York City` trong Sales và `New York` trong bảng tra. | Tên ZIP tham chiếu và địa danh trong giao dịch có thể là các cách gọi hợp lệ. Cần xác nhận nguồn tên khi trình bày theo thành phố. Bảo toàn mã bưu chính dưới dạng văn bản. |
-| **Trung bình — Độ phủ và ô trống ZIP** | 200 dòng Canada có mã 3 ký tự theo mẫu chữ–số–chữ, phù hợp định dạng FSA. Không có mã Canada 6 ký tự và bảng ZIP Hoa Kỳ không bao phủ Canada. 17 ZIP thiếu dân số và mật độ đều nằm ngoài 631 ZIP Hoa Kỳ có trong Sales. [Quy cách mã bưu chính của Canada Post](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page) | Cần nguồn riêng nếu muốn bổ sung tọa độ hoặc địa chỉ Canada. Các chỉ số dựa trên dân số đòi hỏi xác minh kỳ và phiên bản của dữ liệu tra cứu. |
+| **Trung bình — Địa lý và kiểu mã** | 449 dòng Hoa Kỳ có ZIP bắt đầu bằng 0, thuộc 52 mã. Sau tra ZIP, tên bang khớp cả 9.994 dòng và tên thành phố lệch ở 1.215 dòng thuộc 38 ZIP. Ví dụ `New York City` trong Sales và `New York` trong bảng tra. | Tên ZIP tham chiếu và địa danh trong giao dịch có thể là các cách gọi hợp lệ. Báo cáo phân tích theo Region và Country, không theo thành phố, nên không cần chuẩn hóa tên. Bảo toàn mã bưu chính dưới dạng văn bản. |
+| **Trung bình — Độ phủ và ô trống ZIP** | 200 dòng Canada có mã 3 ký tự theo mẫu chữ–số–chữ, phù hợp định dạng FSA. Không có mã Canada 6 ký tự và bảng ZIP Hoa Kỳ không bao phủ Canada. 17 ZIP thiếu dân số và mật độ đều nằm ngoài 631 ZIP Hoa Kỳ có trong Sales. [Quy cách mã bưu chính của Canada Post](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page) | Không ảnh hưởng đến báo cáo, vì bảng ZIP chỉ dùng để kiểm chứng địa lý Hoa Kỳ (D9). Dự án không bổ sung tọa độ Canada và không dùng chỉ số dân số. |
 
 ## 6. Khảo sát bổ sung về Order ID và khóa đơn hàng
 
@@ -432,7 +432,7 @@ Dòng tổng của mọi bảng phải đếm lại số khóa phân biệt, kh�
 | 2023 | 2023-01-02 | 2023-12-31 | 12 | 2.634 | 2.223 | 36.859,32 |
 | 2024 | 2024-01-01 | 2024-12-30 | 12 | 3.379 | 2.844 | 46.968,11 |
 
-Có dữ liệu ở cả 48 tháng. `Ship Date` nằm ở 2026–2030, gồm 711 dòng năm 2026, 2.089 năm 2027, 2.367 năm 2028, 2.899 năm 2029 và 2.128 năm 2030. Phương thức giao ghi trên dòng gồm 6.120 Standard Class, 1.979 Second Class, 1.548 First Class và 547 Same Day. Các nhãn này mô tả cơ cấu phương thức ghi nhận, còn thời gian vận chuyển vẫn cần xác minh.
+Có dữ liệu ở cả 48 tháng. `Ship Date` nằm ở 2026–2030, gồm 711 dòng năm 2026, 2.089 năm 2027, 2.367 năm 2028, 2.899 năm 2029 và 2.128 năm 2030. Phương thức giao ghi trên dòng gồm 6.120 Standard Class, 1.979 Second Class, 1.548 First Class và 547 Same Day. Các nhãn này chỉ mô tả phương thức ghi nhận. Thời gian vận chuyển nằm ngoài phạm vi dự án (D1).
 
 ### Địa lý và sản phẩm
 
@@ -443,7 +443,7 @@ Có dữ liệu ở cả 48 tháng. `Ship Date` nằm ở 2026–2030, gồm 711
 
 Hoa Kỳ có 49 giá trị bang/khu vực trong trường này, gồm District of Columbia. Hai nước có chung ít nhất một tên thành phố, nên số tên thành phố phân biệt toàn bảng là 542. Bốn vùng trong Sales gồm Pacific (3.253 dòng), Atlantic (2.986), Interior (2.335) và Gulf (1.620). Canada có dữ liệu trong Pacific, Atlantic và Interior. Có thể dùng vùng theo đúng nhãn đã ghi, còn quy tắc gán vùng chưa có trong từ điển.
 
-Cả 15 sản phẩm trong danh mục đều có Sales. Theo cột `Division` của Sales, số dòng Chocolate, Sugar và Other lần lượt là 9.844, 40 và 310. Nếu phân nhóm theo Products, lần lượt là 9.844, 34 và 316. Sugar chỉ có 40 dòng theo Sales trong bốn năm, vì vậy khi phân tích theo tháng hoặc sản phẩm cần nêu cỡ mẫu. Các tên sản phẩm là nhãn nguồn, gồm cả dạng `Wonka Bar -Scrumdiddlyumptious` giống nhau ở hai bảng.
+Cả 15 sản phẩm trong danh mục đều có giao dịch trong bốn năm, nhưng mỗi năm có 1–4 sản phẩm không phát sinh doanh số. Năm 2024 là Fun Dip (B14). Theo cột `Division` của Sales, số dòng Chocolate, Sugar và Other lần lượt là 9.844, 40 và 310. Theo Division chuẩn từ Products (D4), số dòng lần lượt là 9.844, 34 và 316. Sugar chỉ có 34 dòng trong bốn năm, nên các nhóm dưới 30 dòng được gắn cảnh báo khi diễn giải (B3). Các tên sản phẩm là nhãn nguồn, gồm cả dạng `Wonka Bar -Scrumdiddlyumptious` giống nhau ở hai bảng.
 
 | Nhà máy trong danh mục | Vĩ độ | Kinh độ | Mã sản phẩm | Dòng Sales gắn qua sản phẩm |
 | --- | ---: | ---: | ---: | ---: |
@@ -457,7 +457,7 @@ Cả 15 sản phẩm trong danh mục đều có Sales. Theo cột `Division` c�
 
 **Xác minh được từ nguồn.** Dòng `Targets / Target` trong [từ điển gốc](../data/raw/candy_distributor_data_dictionary.csv) ghi **“Sales Target 2024”**. Tệp đích có đúng hai cột `Division` và `Target`, một dòng cho mỗi division, và tổng ba chỉ tiêu là **45.000**. Đây là chỉ tiêu doanh số năm 2024 ở cấp division, không có chỉ tiêu riêng theo SKU, nhà máy, quốc gia, vùng, tháng hoặc quý trong CSV. Từ điển cũng không nêu mã tiền tệ, lịch tài chính, cách ghi nhận doanh số theo ngày, phạm vi quốc gia hoặc quy tắc chia chỉ tiêu xuống các kỳ nhỏ hơn.
 
-Bảng sau chỉ minh họa phạm vi dữ liệu và độ nhạy theo nguồn division. Cả hai cột doanh số dùng `Order Date` từ 2024-01-01 đến trước 2025-01-01 trên bản gốc và giữ tất cả bản ghi. Cột theo danh mục là phép đối chiếu trong bộ nhớ, chưa phải quy tắc nghiệp vụ chính thức.
+Bảng sau so sánh hai cách phân loại division. Cả hai cột doanh số dùng `Order Date` từ 2024-01-01 đến trước 2025-01-01 trên bản gốc và giữ tất cả bản ghi. Cột cuối, theo danh mục Products, là cách phân loại chính thức của dự án (D4). Cột theo Sales chỉ để đối soát.
 
 | Division | Target 2024 | Dòng 2024 theo Sales | Sales 2024 theo division trong Sales | Sales 2024 theo division trong Products |
 | --- | ---: | ---: | ---: | ---: |
@@ -472,22 +472,24 @@ Người dùng đã chốt quy tắc đối chiếu chỉ tiêu ở mục 10:
 
 - Dùng năm dương lịch 2024 theo `Order Date` (D1, D5).
 - Phạm vi mặc định gồm Hoa Kỳ và Canada (D5).
-- Dùng Division từ Products (D4). Theo quy tắc này, cột cuối của bảng trên là cột phù hợp.
+- Dùng Division từ Products (D4).
 - Không gán đơn vị tiền tệ (D6).
 - Không phân bổ chỉ tiêu xuống kỳ hoặc cấp chi tiết hơn (D7).
 
-Lịch tài chính và phạm vi quốc gia vẫn là giả định nghiệp vụ, vì nguồn không xác nhận. Công thức, cách xử lý mẫu số và tên KPI hoàn thành chỉ tiêu sẽ được định nghĩa ở bước Business Understanding và KPI.
+Lịch tài chính và phạm vi quốc gia vẫn là giả định nghiệp vụ, vì nguồn không xác nhận. Công thức, cách xử lý mẫu số và quy tắc hiển thị của KPI chỉ tiêu nằm trong [kpi_definitions.md](kpi_definitions.md), mục 3.4.
 
 ## 9. Câu hỏi nghiệp vụ có thể đáp ứng
+
+Bảng này đánh giá khả năng của dữ liệu theo nhóm chủ đề. Danh sách chính thức gồm 11 câu hỏi Q1–Q11 nằm trong [business_requirements.md](business_requirements.md), mục 4.
 
 | Câu hỏi | Mức đáp ứng | Điều kiện hoặc giới hạn |
 | --- | --- | --- |
 | Doanh số, số lượng và lãi gộp biến động ra sao theo thời gian và vùng? | Có thể phân tích mô tả bằng các giá trị ghi nhận | Dùng `Order Date` và trường địa lý nguồn. Số liệu chính giữ cả 313 dòng nghi trùng, kèm kết quả Sensitivity Analysis ở Day 2. Không gắn ký hiệu tiền tệ. |
 | Sản phẩm nào có doanh số hoặc lãi gộp cao? | Có dữ liệu ở cấp dòng sản phẩm | Giá, chi phí và lãi gộp khớp chính xác. Phân nhóm theo Division của Products, có ghi chú sáu dòng khác biệt. Bảng chỉ có chi phí sản xuất quan sát được, nên phân tích dừng ở lãi gộp. |
-| Nhà máy nào gắn với nhiều doanh số hơn? | Có thể phân bổ theo danh mục | Một sản phẩm có một nhà máy trong bản danh mục hiện tại. Cần dữ liệu thực hiện đơn nếu muốn xác định cơ sở gửi của từng lô hoặc năng suất nhà máy. |
+| Nhà máy nào gắn với nhiều doanh số hơn? | Có thể phân bổ theo danh mục | Một sản phẩm có một nhà máy trong bản danh mục hiện tại. Không kết luận về cơ sở gửi từng lô hoặc năng suất nhà máy (D10, A5). |
 | Mỗi division đã đạt chỉ tiêu 2024 đến đâu? | Có actuals và benchmark ở cùng cấp division | Đối chiếu theo năm dương lịch 2024, gồm Hoa Kỳ và Canada, theo Division của Products. Lịch tài chính và phạm vi quốc gia là giả định. Cấp tháng, quý, sản phẩm, nhà máy và vùng không có chỉ tiêu và không được phân bổ. |
 | Có bao nhiêu đơn hàng, khách hàng và giá trị trung bình mỗi đơn? | Ước tính được số đơn và giá trị mỗi đơn. Không đếm được khách hàng | `Order ID` không đại diện cho một đơn hàng. Dùng Estimated Orders và Estimated AOV theo khóa suy luận K2 (D3, mục 6.9). Estimated Orders không cộng dồn giữa các sản phẩm và Division. Không xây KPI về khách hàng (D8). |
-| Giao hàng mất bao lâu, có đạt SLA hoặc tối ưu tuyến không? | Chưa đủ dữ liệu cho kết luận vận tải | Ngày gửi có sai lệch hệ thống, thiếu ngày giao thực tế, tuyến đường, chi phí vận tải và nhà máy gửi thực tế. ZIP Hoa Kỳ cho phép đối chiếu điểm địa lý ở mức mã ZIP. |
+| Giao hàng mất bao lâu, có đạt SLA hoặc tối ưu tuyến không? | Ngoài phạm vi dự án (D1) | Ngày gửi có sai lệch hệ thống, thiếu ngày giao thực tế, tuyến đường, chi phí vận tải và nhà máy gửi thực tế. |
 
 ## 10. Quyết định, giả định nghiệp vụ và hạn chế dữ liệu
 
@@ -529,8 +531,8 @@ D1, D2 và D4–D7 được người dùng xác nhận ngày 2026-12-22 và gi�
 | L4 | `Customer ID` không đáng tin cậy làm định danh khách hàng. | 5.044 mã so với 5.111 tiền tố đơn hàng (mục 6.4), và trùng số đơn hàng của bản tham chiếu trên mọi dòng (mục 6.8). | Không phân tích số khách duy nhất, khách quay lại hoặc vòng đời khách hàng. |
 | L5 | Không có đơn vị tiền tệ, thuế, chiết khấu, hoàn trả hay chi phí vận chuyển. | Mục 5. | Khả năng sinh lời chỉ dừng ở lãi gộp. Không quy đổi tiền tệ. |
 | L6 | Chỉ tiêu chỉ có cho năm 2024 ở cấp division. | Mục 8. | Không có so sánh với chỉ tiêu cho 2021–2023 hay ở cấp chi tiết hơn. |
-| L7 | Sugar có cỡ mẫu rất nhỏ. | 34 dòng trong bốn năm theo Division của Products (mục 7). | Kết luận về Sugar theo tháng hoặc theo sản phẩm cần nêu cỡ mẫu. |
-| L8 | Bảng ZIP chỉ bao phủ Hoa Kỳ. Tên thành phố trong Sales khác tên trong bảng tra ở 1.215 dòng. | Mục 5. | Không có tọa độ cho 200 dòng Canada. Phân tích theo thành phố cần chọn rõ nguồn tên. |
+| L7 | Sugar có cỡ mẫu rất nhỏ. | 34 dòng trong bốn năm theo Division của Products (mục 7). | Kết quả của Sugar được gắn cảnh báo cỡ mẫu nhỏ khi phạm vi đang xét có dưới 30 dòng (B3). Dữ liệu không bị loại. |
+| L8 | Bảng ZIP chỉ bao phủ Hoa Kỳ. Tên thành phố trong Sales khác tên trong bảng tra ở 1.215 dòng. | Mục 5. | Không có tọa độ cho 200 dòng Canada. Báo cáo không phân tích theo thành phố nên không bị ảnh hưởng. |
 | L9 | Các đơn Canada có dấu hiệu được tạo bằng cách lặp mẫu đơn. | 61/102 tiền tố có cùng chuỗi sản phẩm với một đơn Hoa Kỳ cùng mã. 29 mã lặp lại cùng ngày và sản phẩm qua các năm (mục 6.4). | Canada chiếm 2.953,29 Sales toàn kỳ và 1.008,76 năm 2024. Không diễn giải xu hướng Canada như hành vi mua thực tế. |
 | L10 | Dữ liệu gần như chắc chắn được chuyển thể từ bộ mẫu hư cấu Sample Superstore. | Khớp 10.194/10.194 dòng trên các trường đã đối chiếu (mục 6.8). | Nhận định kinh doanh minh họa phương pháp phân tích, không phản ánh một doanh nghiệp thật. |
 | L11 | Cơ cấu chỉ tiêu 2024 khác xa cơ cấu bán hàng. | Sugar được giao 15.000, bằng một phần ba tổng chỉ tiêu, trong khi doanh số Sugar cả bốn năm là 348,73 và riêng năm 2024 là 117,40. | Mức hoàn thành theo Division chênh lệch rất lớn. Nguồn không giải thích, nên không kết luận Sugar kém hiệu quả chỉ từ con số này. |
