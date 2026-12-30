@@ -1,6 +1,6 @@
 # Từ điển dữ liệu — FMCG Sales Performance Analysis
 
-**Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu ở mục 2–5 và các trường ở mục 7.1 đã được triển khai ở Day 2.
+**Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu ở mục 2–5 và các trường ở mục 7 đã được triển khai ở Day 2.
 
 Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường tạo thêm trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Mã B được dẫn từ [business_requirements.md](business_requirements.md), mục 9. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
 
@@ -112,16 +112,68 @@ Tạo bằng [03_data_cleaning.sql](../sql/03_data_cleaning.sql). Quy tắc và 
 
 Số dòng đã kiểm tra: 5.111 `Inferred Order Key` phân biệt, 6 dòng có `Is Division Mismatch` bằng 1, và 620, 313, 2 dòng lần lượt cho ba cờ trùng.
 
-### 7.2 Đề xuất cho bước mô hình hóa
+### 7.2 Các bảng trong schema `mart`
 
-| Trường đề xuất | Kiểu | Cách tạo | Mục đích | Căn cứ |
-| --- | --- | --- | --- | --- |
-| `Order Year`, `Order Quarter`, `Order Month` | `SMALLINT`, `TINYINT`, `TINYINT` | Tách từ `Order Date` | Bộ lọc và xu hướng | D1 |
-| `Product Display Name` (trong DimProduct) | `VARCHAR(100)` | Lấy từ `Product Name`, sửa `Wonka Bar -Scrumdiddlyumptious` thành `Wonka Bar - Scrumdiddlyumptious`. Các tên khác giữ nguyên | Tên hiển thị trên báo cáo. `Product Name` gốc được giữ để đối chiếu với nguồn | Người dùng xác nhận ngày 2026-12-31 |
+Tạo bằng [04_data_modeling.sql](../sql/04_data_modeling.sql). Lý do thiết kế và sơ đồ quan hệ nằm trong [data_model.md](data_model.md). Mọi cột đều `NOT NULL`. PK là khóa chính, FK là khóa ngoại.
 
-## 8. Quan hệ tiềm năng
+**FactSales** — mỗi dòng là một dòng bán hàng của một sản phẩm.
 
-Các quan hệ dưới đây được quan sát từ dữ liệu. Mô hình dữ liệu sẽ được thiết kế ở Day 2.
+| Cột | Kiểu | Khóa | Nguồn và ý nghĩa |
+| --- | --- | --- | --- |
+| `Row ID` | `INT` | PK | `clean.Candy_Sales`. Dùng để tra ngược về nguồn |
+| `Order Date` | `DATE` | FK → DimDate | Ngày đặt hàng (D1) |
+| `Product ID` | `VARCHAR(20)` | FK → DimProduct | Mã sản phẩm |
+| `Geography Key` | `INT` | FK → DimGeography | Tra từ quốc gia, khu vực, bang, thành phố và mã bưu chính |
+| `Inferred Order Key` | `VARCHAR(20)` | | Khóa đơn hàng suy luận, dùng để tính Estimated Orders và Estimated AOV (D3, A6) |
+| `Units` | `INT` | | Số đơn vị bán ra |
+| `Sales`, `Cost`, `Gross Profit` | `DECIMAL(10,2)` | | Doanh số, chi phí sản xuất và lợi nhuận gộp của dòng |
+| `Is Surplus Repeat`, `Is Likely Technical Repeat` | `BIT` | | Cờ cảnh báo ở mục 7.1. Không dùng để loại dòng (D2) |
+
+**FactTarget** — mỗi dòng là chỉ tiêu cả năm của một Division.
+
+| Cột | Kiểu | Khóa | Nguồn và ý nghĩa |
+| --- | --- | --- | --- |
+| `Division` | `VARCHAR(20)` | PK, FK → DimDivision | Division được giao chỉ tiêu |
+| `Target Year` | `SMALLINT` | PK | Luôn là 2024 (D5, A1). Không nối với DimDate |
+| `Target` | `DECIMAL(12,2)` | | Chỉ tiêu doanh số cả năm |
+
+**DimDate** — mỗi dòng là một ngày, từ 2021-01-01 đến 2024-12-31.
+
+| Cột | Kiểu | Khóa | Ý nghĩa và ví dụ |
+| --- | --- | --- | --- |
+| `Date` | `DATE` | PK | 2024-03-15 |
+| `Year` | `SMALLINT` | | 2024 |
+| `Quarter Number`, `Quarter` | `TINYINT`, `CHAR(2)` | | 1, `Q1` |
+| `Month Number` | `TINYINT` | | 3. Dùng để sắp xếp tên tháng |
+| `Month Name`, `Month Short Name` | `VARCHAR(9)`, `CHAR(3)` | | `March`, `Mar` |
+| `Month Start` | `DATE` | | 2024-03-01. Dùng làm trục thời gian liên tục |
+| `Year Quarter`, `Year Month` | `CHAR(7)` | | `2024 Q1`, `2024-03` |
+
+**DimProduct** — mỗi dòng là một sản phẩm trong danh mục, kể cả sản phẩm không có giao dịch.
+
+| Cột | Kiểu | Khóa | Nguồn và ý nghĩa |
+| --- | --- | --- | --- |
+| `Product ID` | `VARCHAR(20)` | PK | Mã sản phẩm |
+| `Product Name` | `VARCHAR(100)` | | Tên gốc, giữ để đối soát |
+| `Product Display Name` | `VARCHAR(100)` | Duy nhất | Tên hiển thị trên báo cáo. Chỉ khác tên gốc ở `Wonka Bar - Scrumdiddlyumptious` |
+| `Division` | `VARCHAR(20)` | FK → DimDivision | Division chuẩn (D4) |
+| `Factory` | `VARCHAR(50)` | | Nhà máy theo danh mục (D10, A5) |
+| `Unit Price`, `Unit Cost` | `DECIMAL(10,2)` | | Giá bán và chi phí sản xuất một đơn vị |
+
+**DimDivision** — mỗi dòng là một Division. Chỉ có cột `Division` (`VARCHAR(20)`, PK).
+
+**DimGeography** — mỗi dòng là một tổ hợp duy nhất của năm thuộc tính địa lý nguồn.
+
+| Cột | Kiểu | Khóa | Nguồn và ý nghĩa |
+| --- | --- | --- | --- |
+| `Geography Key` | `INT` | PK | Khóa thay thế, chỉ dùng trong mô hình |
+| `Country/Region`, `State/Province`, `City` | `VARCHAR(50)` | Tổ hợp duy nhất của năm cột | Giữ nguyên giá trị nguồn |
+| `Region` | `VARCHAR(20)` | Như trên | Khu vực bán hàng. Báo cáo dùng cột này và `Country/Region` |
+| `Postal Code` | `VARCHAR(10)` | Như trên | Văn bản, để giữ số 0 đầu và mã Canada |
+
+## 8. Quan hệ trong dữ liệu nguồn
+
+Các quan hệ dưới đây được quan sát từ dữ liệu nguồn. Quan hệ của mô hình phân tích nằm trong [data_model.md](data_model.md), mục 3.
 
 | Từ | Đến | Qua trường | Kiểu | Kết quả kiểm tra |
 | --- | --- | --- | --- | --- |

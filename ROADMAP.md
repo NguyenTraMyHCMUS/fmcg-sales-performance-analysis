@@ -29,6 +29,12 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - Tạo bảng và nạp dữ liệu nguồn vào SQL Server. Kiểm tra số dòng, chuyển đổi kiểu dữ liệu, giá trị thiếu, khóa trùng và các bản ghi không khớp khi nối bảng.
 - Ghi rõ lý do của các quy tắc làm sạch rồi áp dụng bằng SQL. Mô hình hóa doanh số và chỉ tiêu theo mức chi tiết của từng bảng, sau đó kiểm tra kiểu quan hệ giữa các bảng, chẳng hạn quan hệ một-nhiều.
 - **Đầu ra** — Các script từ `01_create_tables.sql` đến `04_data_modeling.sql`, kèm tài liệu mô tả quyết định làm sạch và quan hệ giữa các bảng.
+- **Tiến độ**
+  - [x] Database Setup & Data Loading — hoàn thành ngày 2026-12-31, script [01_create_tables.sql](sql/01_create_tables.sql).
+  - [x] Data Quality Assessment — hoàn thành ngày 2026-12-31, script [02_data_quality.sql](sql/02_data_quality.sql), kết quả ở [docs/data_validation.md](docs/data_validation.md).
+  - [x] Data Cleaning và Sensitivity Analysis — hoàn thành ngày 2026-12-31, script [03_data_cleaning.sql](sql/03_data_cleaning.sql), kết quả ở [docs/data_validation.md](docs/data_validation.md).
+  - [x] Data Modeling — hoàn thành ngày 2026-12-31, script [04_data_modeling.sql](sql/04_data_modeling.sql), thiết kế ở [docs/data_model.md](docs/data_model.md). B11–B14 cần nghiệm thu lại trong Power BI ở Day 4–5.
+  - [x] **Hoàn thành Day 2** ngày 2026-12-31.
 
 ## Ngày 3 — Phân tích khám phá dữ liệu bằng SQL
 

@@ -238,7 +238,7 @@ sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
 ### Kết luận
 
 - Bộ dữ liệu chính giữ đủ 10.194 dòng Sales, 15 sản phẩm, 5 nhà máy và 3 chỉ tiêu. Không giá trị nguồn nào bị sửa.
-- Cả 28 phép kiểm tra trước và sau khi làm sạch đều đạt.
+- Cả 29 phép kiểm tra trước và sau khi làm sạch đều đạt.
 - 313 dòng nghi trùng được giữ vì chưa đủ bằng chứng xác định đây là lỗi kỹ thuật (D2).
 - Nếu loại cả 313 dòng, doanh số toàn kỳ giảm 2,47%, và phần doanh số vượt chỉ tiêu năm 2024 của toàn công ty giảm 57,77%. Trạng thái chỉ tiêu không đổi trong ba kịch bản đã kiểm tra.
 
@@ -304,7 +304,10 @@ sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
 | `Is Surplus Repeat` = 1 | 313 | 313 | PASS |
 | `Is Likely Technical Repeat` = 1 | 2 | 2 | PASS |
 | Dòng có ba cờ trùng mâu thuẫn nhau | 0 | 0 | PASS |
-| Số cặp khóa suy luận và Country + `Customer ID` + `Order Date` | 5.111 | 5.111 | PASS |
+| Số tổ hợp Country + `Customer ID` + `Order Date` phân biệt | 5.111 | 5.111 | PASS |
+| Số cặp khóa suy luận và tổ hợp trên | 5.111 | 5.111 | PASS |
+
+Số khóa suy luận, số tổ hợp và số cặp cùng bằng 5.111, nên hai cách xác định đơn hàng ứng một–một theo cả hai chiều.
 
 **Chạy lại và xử lý lỗi**
 
@@ -380,4 +383,94 @@ Chạy [01](../sql/01_create_tables.sql), [02](../sql/02_data_quality.sql) rồi
 
 ```powershell
 sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\03_data_cleaning.sql
+```
+
+## Day 2 – Data Modeling
+
+**Ngày chạy:** 2026-12-31. **Script:** [04_data_modeling.sql](../sql/04_data_modeling.sql). **Nguồn:** `FMCG_Sales.clean`. **Kết quả:** sáu bảng trong `FMCG_Sales.mart`. Thiết kế và lý do nằm trong [data_model.md](data_model.md).
+
+### Kết luận
+
+- Cả 42 phép kiểm tra đều đạt. FactSales giữ đủ 10.194 dòng, và các số tổng không đổi sau khi nối mọi bảng Dim.
+- Mỗi cặp bảng chỉ có một đường lọc. Hai bảng Fact không nối với nhau, và chỉ tiêu không nối với DimDate.
+- B11–B14 **mới được kiểm chứng ở tầng dữ liệu**: mô hình có đủ dữ liệu và quan hệ để tính đúng. Hành vi của slicer, cross-filter và Top N chưa được kiểm tra, và cần nghiệm thu lại trong Power BI ở Day 4 và Day 5.
+
+### Kết quả chi tiết
+
+Giá trị kỳ vọng lấy từ schema `clean`, từ thiết kế trong [data_model.md](data_model.md) và từ các tài liệu Day 1. Nhóm B11–B14 ứng với các quy định cùng mã trong [business_requirements.md](business_requirements.md).
+
+| Nhóm | Phép kiểm tra | Kỳ vọng | Thực tế | Kết luận |
+| --- | --- | ---: | ---: | --- |
+| Số dòng | Số dòng FactSales, so với `clean` | 10.194 | 10.194 | PASS |
+| Số dòng | Số dòng FactTarget, so với `clean` | 3 | 3 | PASS |
+| Số dòng | Số dòng DimProduct, so với `clean` | 15 | 15 | PASS |
+| Số dòng | Số dòng DimDivision | 3 | 3 | PASS |
+| Số dòng | Số dòng DimGeography | 655 | 655 | PASS |
+| Số dòng | Số dòng DimDate | 1.461 | 1.461 | PASS |
+| Số dòng | Số nhà máy trong DimProduct | 5 | 5 | PASS |
+| Số dòng | Dòng nghi trùng được giữ trong FactSales | 313 | 313 | PASS |
+| Số tổng | Tổng Sales sau khi nối mọi bảng Dim | 141.783,63 | 141.783,63 | PASS |
+| Số tổng | Tổng Units sau khi nối mọi bảng Dim | 38.654 | 38.654 | PASS |
+| Số tổng | Tổng Cost sau khi nối mọi bảng Dim | 48.340,83 | 48.340,83 | PASS |
+| Số tổng | Tổng Gross Profit sau khi nối mọi bảng Dim | 93.442,80 | 93.442,80 | PASS |
+| Số tổng | Tổng Target | 45.000,00 | 45.000,00 | PASS |
+| Số tổng | Estimated Orders toàn kỳ | 5.111 | 5.111 | PASS |
+| Số tổng | Estimated Orders năm 2024 | 1.723 | 1.723 | PASS |
+| Nội dung | Dòng Sales khác `clean` khi dựng lại từ mô hình | 0 | 0 | PASS |
+| Nội dung | Sản phẩm có cột nguồn khác `clean` | 0 | 0 | PASS |
+| Nội dung | Chỉ tiêu khác `clean` | 0 | 0 | PASS |
+| Nội dung | Tên hiển thị khác tên gốc | 1 | 1 | PASS |
+| Nội dung | Ngày bị thiếu trong DimDate | 0 | 0 | PASS |
+| Nội dung | Ngày đầu và ngày cuối của DimDate | 2021-01-01 đến 2024-12-31 | 2021-01-01 đến 2024-12-31 | PASS |
+| Hình dạng mô hình | Cặp bảng có hơn một đường lọc | 0 | 0 | PASS |
+| Hình dạng mô hình | Số bảng lọc được FactSales | 4 | 4 | PASS |
+| Hình dạng mô hình | Số bảng lọc được FactTarget (chỉ DimDivision) | 1 | 1 | PASS |
+| Hình dạng mô hình | Quan hệ xuất phát từ bảng Fact | 0 | 0 | PASS |
+| Khóa | Khóa chính trong `mart` | 6 | 6 | PASS |
+| Khóa | Khóa ngoại được tin cậy trong `mart` | 5 | 5 | PASS |
+| B11 | Doanh số toàn công ty 2024 | 46.968,11 | 46.968,11 | PASS |
+| B11 | Chỉ tiêu toàn công ty 2024 | 45.000,00 | 45.000,00 | PASS |
+| B11 | Mức hoàn thành toàn công ty, % | 104,37 | 104,37 | PASS |
+| B11 | Số Division có chỉ tiêu | 3 | 3 | PASS |
+| B11 | Sugar: số sản phẩm trong danh mục, gồm Fun Dip | 6 | 6 | PASS |
+| B11 | Sugar: doanh số 2024 | 117,40 | 117,40 | PASS |
+| B11 | Sugar: chỉ tiêu 2024 | 15.000,00 | 15.000,00 | PASS |
+| B12 | Số tháng dương lịch có doanh số ở cả bốn năm | 12 | 12 | PASS |
+| YoY | Tăng trưởng doanh số 2024 so với 2023, % | 27,43 | 27,43 | PASS |
+| B13 | Tỷ trọng Top 5 năm 2024 trên toàn bộ sản phẩm, % | 92,36 | 92,36 | PASS |
+| B13 | Biên chung năm 2024 trên toàn bộ sản phẩm, % | 65,90 | 65,90 | PASS |
+| B13 | Sản phẩm có biên thấp hơn biên chung năm 2024 | 9 | 9 | PASS |
+| B14 | Số sản phẩm được liệt kê cho năm 2024 | 15 | 15 | PASS |
+| B14 | Sản phẩm có doanh số 0 và biên để trống | Fun Dip | Fun Dip | PASS |
+| B14 | Số sản phẩm không có giao dịch năm 2024 | 1 | 1 | PASS |
+
+**Đường lọc** được kiểm tra bằng khóa ngoại thật trong database. Truy vấn đệ quy đi từ mỗi bảng phía “một” xuống các bảng phía “nhiều”, rồi đếm số đường đến cùng một bảng.
+
+### Đối chiếu độc lập và kiểm thử
+
+- **Tính lại từ CSV.** Năm bảng DimDate, DimProduct, DimGeography, FactSales và FactTarget được dựng lại bằng Python từ CSV gốc và khớp với `mart` ở mọi dòng và mọi cột. Riêng `Geography Key` được so qua địa điểm mà khóa trỏ tới.
+- **Chạy lại theo thứ tự.** Bốn script 01–04 được chạy hai vòng liên tiếp và cho kết quả giống hệt nhau. Mã băm của các CSV gốc không đổi.
+- **Lỗi giả lập.** Tám lỗi được cài vào bản sao tạm trong `tempdb`. Lần nào script cũng dừng và giữ nguyên mô hình của lần chạy trước.
+
+| # | Lỗi được cài | Nơi phát hiện |
+| ---: | --- | --- |
+| 1 | Một `Order Date` nằm ngoài DimDate | Khóa ngoại FactSales → DimDate |
+| 2 | Chỉ tiêu cho một Division không tồn tại | Khóa ngoại FactTarget → DimDivision |
+| 3 | Thiếu Fun Dip trong danh mục | Khóa ngoại FactSales → DimProduct |
+| 4 | Sửa doanh số của một dòng năm 2024 | Phép kiểm tra B11 |
+| 5 | Loại 313 dòng nghi trùng khỏi FactSales | Số dòng, số tổng và các phép khác, tổng cộng 12 phép |
+| 6 | Thiếu một ngày trong DimDate | Số dòng DimDate và ngày bị thiếu |
+| 7 | Thêm quan hệ DimDivision → FactSales | Cặp bảng có hơn một đường lọc |
+| 8 | Nối FactTarget với DimDate | Số bảng lọc được FactTarget |
+
+### Cách chạy lại toàn bộ Day 2
+
+Chạy bằng PowerShell tại thư mục gốc của repository, theo đúng thứ tự. Mỗi script dựng lại phần của mình nên không nhân đôi dữ liệu.
+
+```powershell
+$env:DataPath = (Resolve-Path data\raw).Path
+sqlcmd -S "<server>\<instance>" -E -b -i sql\01_create_tables.sql
+sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
+sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\03_data_cleaning.sql
+sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\04_data_modeling.sql
 ```

@@ -314,7 +314,14 @@ CROSS APPLY (VALUES
     ('Rows whose three repeat flags contradict each other',       '0',    t.flag_conflicts)
 ) AS c (check_name, expected_value, actual_value)
 UNION ALL
-/* Đối soát khóa suy luận với khóa kết hợp: số cặp bằng số khóa nghĩa là ứng một-một. */
+/*
+Đối soát khóa suy luận với khóa kết hợp. Quan hệ là một-một khi cả ba số bằng nhau: số khóa suy luận
+(ở trên), số khóa kết hợp và số cặp hai khóa. Thiếu số khóa kết hợp thì chỉ biết mỗi khóa suy luận ứng với
+một khóa kết hợp, chưa biết chiều ngược lại.
+*/
+SELECT 'Distinct Country + Customer ID + Order Date', '5111', CAST(COUNT(*) AS VARCHAR(30))
+FROM (SELECT DISTINCT [Country/Region], [Customer ID], [Order Date] FROM clean.Candy_Sales) AS composite_keys
+UNION ALL
 SELECT 'Distinct pairs: order key and Country + Customer ID + Order Date', '5111', CAST(COUNT(*) AS VARCHAR(30))
 FROM (SELECT DISTINCT [Inferred Order Key], [Country/Region], [Customer ID], [Order Date] FROM clean.Candy_Sales) AS key_pairs;
 
