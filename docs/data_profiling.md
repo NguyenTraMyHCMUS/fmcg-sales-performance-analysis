@@ -526,7 +526,7 @@ D1, D2 và D4–D7 được người dùng xác nhận ngày 2026-12-22 và gi�
 | Mã | Hạn chế | Bằng chứng | Phạm vi ảnh hưởng |
 | --- | --- | --- | --- |
 | L1 | `Ship Date` không dùng được cho phân tích giao hàng. | Muộn hơn `Order Date` 2.000–2.011 ngày (mục 5), do bị cộng đúng 2.000 ngày so với bản tham chiếu (mục 6.8). | Không có KPI vận chuyển. |
-| L2 | Hai nhóm (`Row ID` 391–392 và 1699–1700) có thể là lặp thật. 305 nhóm còn lại nhiều khả năng là các dòng khác nhau. Nguồn Maven không xác nhận. | Mục 5, 6.2 và 6.8. | Ảnh hưởng tối đa 2,47% tổng Sales gốc. Mức ảnh hưởng sẽ được định lượng ở Day 2. |
+| L2 | Hai nhóm (`Row ID` 391–392 và 1699–1700) có thể là lặp thật. 305 nhóm còn lại nhiều khả năng là các dòng khác nhau. Nguồn Maven không xác nhận. | Mục 5, 6.2 và 6.8. | Ảnh hưởng tối đa 2,47% tổng Sales gốc. Kết quả Sensitivity Analysis nằm trong [data_validation.md](data_validation.md), phần Day 2 – Data Cleaning. |
 | L3 | Khóa đơn hàng là khóa suy luận, không được từ điển Maven xác nhận. | Mục 6.5–6.9. | KPI theo đơn hàng phải mang tên Estimated và kèm giả định A6. |
 | L4 | `Customer ID` không đáng tin cậy làm định danh khách hàng. | 5.044 mã so với 5.111 tiền tố đơn hàng (mục 6.4), và trùng số đơn hàng của bản tham chiếu trên mọi dòng (mục 6.8). | Không phân tích số khách duy nhất, khách quay lại hoặc vòng đời khách hàng. |
 | L5 | Không có đơn vị tiền tệ, thuế, chiết khấu, hoàn trả hay chi phí vận chuyển. | Mục 5. | Khả năng sinh lời chỉ dừng ở lãi gộp. Không quy đổi tiền tệ. |

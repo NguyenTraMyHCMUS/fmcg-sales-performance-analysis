@@ -230,3 +230,154 @@ Trong SSMS, mở [02_data_quality.sql](../sql/02_data_quality.sql) và nhấn Ex
 ```powershell
 sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
 ```
+
+## Day 2 – Data Cleaning
+
+**Ngày chạy:** 2026-12-31. **Script:** [03_data_cleaning.sql](../sql/03_data_cleaning.sql). **Nguồn:** `FMCG_Sales.stg`. **Kết quả:** bốn bảng trong `FMCG_Sales.clean`.
+
+### Kết luận
+
+- Bộ dữ liệu chính giữ đủ 10.194 dòng Sales, 15 sản phẩm, 5 nhà máy và 3 chỉ tiêu. Không giá trị nguồn nào bị sửa.
+- Cả 28 phép kiểm tra trước và sau khi làm sạch đều đạt.
+- 313 dòng nghi trùng được giữ vì chưa đủ bằng chứng xác định đây là lỗi kỹ thuật (D2).
+- Nếu loại cả 313 dòng, doanh số toàn kỳ giảm 2,47%, và phần doanh số vượt chỉ tiêu năm 2024 của toàn công ty giảm 57,77%. Trạng thái chỉ tiêu không đổi trong ba kịch bản đã kiểm tra.
+
+### Quy tắc làm sạch
+
+| Quy tắc | Cách thực hiện | Lý do nghiệp vụ | Kết quả |
+| --- | --- | --- | --- |
+| Chuẩn hóa Division | Thêm `Standard Division`, tra từ Products qua `Product ID`. Giữ giá trị gốc ở `Source Division`. Cờ `Is Division Mismatch` đánh dấu dòng lệch | Một sản phẩm phải thuộc một Division thống nhất khi so với chỉ tiêu (D4) | 6 dòng Fizzy Lifting Drinks chuyển từ Sugar sang Other |
+| Khóa đơn hàng suy luận | `Inferred Order Key` bằng `Order ID` bỏ phần `-<Product ID>` ở cuối | `Order ID` gốc tách một đơn thành nhiều mã theo sản phẩm (D3) | 5.111 đơn toàn kỳ, 1.723 đơn năm 2024 |
+| Đánh dấu dòng nghi trùng | Ba cờ, mô tả ở bảng dưới. Không xóa dòng nào | Chưa đủ bằng chứng xác định lỗi kỹ thuật (D2) | 620, 313 và 2 dòng |
+| Năm chỉ tiêu | Thêm `Target Year` = 2024 | Từ điển gốc ghi “Sales Target 2024”, còn tệp không có cột năm (D5, A1) | 3 chỉ tiêu, khóa là Division và năm |
+| Khóa và ràng buộc | Mọi cột `NOT NULL`, bốn khóa chính, hai khóa ngoại (Sales → Products, Products → Factories) | Chặn dữ liệu thiếu, trùng khóa hoặc không có trong danh mục ở những lần nạp sau | Không dòng nào vi phạm |
+
+**Ý nghĩa ba cờ trùng.** Mỗi cờ là tập con của cờ đứng trước. “Giống nhau” nghĩa là trùng cả 17 cột ngoài `Row ID`.
+
+| Cờ | Bật khi | Số dòng | Cách hiểu |
+| --- | --- | ---: | --- |
+| `Is In Repeated Group` | Dòng có ít nhất một dòng khác giống hệt | 620 | Cho biết dòng thuộc nhóm trùng, gồm cả dòng đầu tiên. Dùng để xem trọn nhóm |
+| `Is Surplus Repeat` | Dòng thứ hai trở đi trong nhóm, xếp theo `Row ID` | 313 | Dòng sẽ bị loại **nếu** coi trùng nội dung là lỗi. Không phải kết luận rằng dòng đó sai |
+| `Is Likely Technical Repeat` | Dòng dư có bằng chứng riêng: `Row ID` 392 và 1700 | 2 | Có khả năng lặp kỹ thuật. Hai mã này lấy từ khảo sát Day 1 (L2), không suy ra được từ dữ liệu Maven, và nguồn chưa xác nhận |
+
+**Những gì cố ý không sửa**
+
+| Trường | Tình trạng | Lý do giữ nguyên |
+| --- | --- | --- |
+| `Ship Date` | Muộn hơn `Order Date` 2.000–2.011 ngày | Nguồn Maven không ghi nhận việc dịch ngày. Trường không dùng cho KPI (D1) |
+| `Customer ID` | 34 mã gắn với hơn một đơn | Không có căn cứ để tách hoặc gộp khách. Không có KPI khách hàng (D8) |
+| Địa lý | Hai đơn có cả Calgary và Edmonton | Không xác định được thành phố nào đúng |
+| `Postal Code` | Mã Canada chỉ có 3 ký tự | Không có nguồn để bổ sung phần còn lại |
+| `Product Name` | `Wonka Bar -Scrumdiddlyumptious` thiếu một khoảng trắng | Giữ tên gốc để đối chiếu với nguồn. Tên dùng trên báo cáo sẽ là cột riêng `Product Display Name` trong DimProduct, tạo ở bước 2.4 |
+
+### Kiểm tra trước và sau
+
+| Chỉ số | Trước (`stg`) | Sau (`clean`) | Kết luận |
+| --- | ---: | ---: | --- |
+| Số dòng Sales | 10.194 | 10.194 | PASS |
+| Tổng Sales | 141.783,63 | 141.783,63 | PASS |
+| Tổng Cost | 48.340,83 | 48.340,83 | PASS |
+| Tổng Units | 38.654 | 38.654 | PASS |
+| Tổng Gross Profit | 93.442,80 | 93.442,80 | PASS |
+| Số dòng Products | 15 | 15 | PASS |
+| Số dòng Factories | 5 | 5 | PASS |
+| Số dòng Targets | 3 | 3 | PASS |
+| Tổng Target | 45.000,00 | 45.000,00 | PASS |
+
+| Phép kiểm tra | Kỳ vọng | Thực tế | Kết luận |
+| --- | ---: | ---: | --- |
+| Dòng Sales có giá trị nguồn bị đổi | 0 | 0 | PASS |
+| Dòng Products có giá trị nguồn bị đổi | 0 | 0 | PASS |
+| Dòng Factories có giá trị nguồn bị đổi | 0 | 0 | PASS |
+| Dòng Targets có giá trị nguồn bị đổi | 0 | 0 | PASS |
+| Khóa chính trong `clean` | 4 | 4 | PASS |
+| Khóa ngoại được tin cậy (`is_not_trusted = 0`) | 2 | 2 | PASS |
+| Sản phẩm không có chỉ tiêu 2024 | 0 | 0 | PASS |
+| Số dòng sau khi nối cả bốn bảng | 10.194 | 10.194 | PASS |
+| Dòng có `Standard Division` khác Products | 0 | 0 | PASS |
+| `Is Division Mismatch` = 1 | 6 | 6 | PASS |
+| Trong đó là `OTH-FIZ-56000`, Sugar thành Other | 6 | 6 | PASS |
+| Estimated Orders toàn kỳ | 5.111 | 5.111 | PASS |
+| Estimated Orders năm 2024 | 1.723 | 1.723 | PASS |
+| `Is In Repeated Group` = 1, gồm 307 dòng đầu và 313 dòng dư | 620 | 620 | PASS |
+| Số nhóm trùng nội dung | 307 | 307 | PASS |
+| `Is Surplus Repeat` = 1 | 313 | 313 | PASS |
+| `Is Likely Technical Repeat` = 1 | 2 | 2 | PASS |
+| Dòng có ba cờ trùng mâu thuẫn nhau | 0 | 0 | PASS |
+| Số cặp khóa suy luận và Country + `Customer ID` + `Order Date` | 5.111 | 5.111 | PASS |
+
+**Chạy lại và xử lý lỗi**
+
+- Chạy lại nhiều lần cho kết quả giống hệt, số dòng không tăng. Bốn bảng `clean` được dựng lại từ `stg` trong một transaction.
+- Đã thử tám lỗi trên bản sao tạm trong `tempdb`: `Product ID` không có trong danh mục, City là NULL, trùng `Row ID`, `Order ID` sai mẫu, thêm một dòng lệch Division, `Row ID` 392 không còn là dòng dư, trùng chỉ tiêu và nhà máy không tồn tại. Cả tám lần script đều dừng và giữ nguyên dữ liệu `clean` của lần chạy trước.
+
+### Sensitivity Analysis cho các dòng nghi trùng
+
+**Câu hỏi:** nếu các dòng nghi trùng là lỗi, các KPI thay đổi bao nhiêu? Phân tích này đo mức ảnh hưởng. Nó không dùng để quyết định giữ hay xóa dòng.
+
+| Kịch bản | Cách tính |
+| --- | --- |
+| **A** (số liệu chính) | Giữ toàn bộ 10.194 dòng |
+| B | Loại hai dòng có `Is Likely Technical Repeat` = 1 (`Row ID` 392 và 1700, đều thuộc năm 2021) |
+| C | Loại 313 dòng có `Is Surplus Repeat` = 1 |
+
+Các kịch bản chỉ được tính trong bảng tạm. `clean.Candy_Sales` không thay đổi. KPI và mức hoàn thành chỉ tiêu của cả ba kịch bản đã được tính lại độc lập từ CSV và khớp hoàn toàn.
+
+**KPI theo kịch bản**
+
+| Kỳ | KB | Số dòng | Sales | Units | Gross Profit | Biên | Estimated Orders | Estimated AOV |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Toàn kỳ | A | 10.194 | 141.783,63 | 38.654 | 93.442,80 | 65,91% | 5.111 | 27,74 |
+| Toàn kỳ | B | 10.192 | 141.747,63 | 38.644 | 93.418,00 | 65,90% | 5.111 | 27,73 |
+| Toàn kỳ | C | 9.881 | 138.284,12 | 37.667 | 91.076,41 | 65,86% | 5.111 | 27,06 |
+| 2024 | A | 3.379 | 46.968,11 | 12.737 | 30.950,79 | 65,90% | 1.723 | 27,26 |
+| 2024 | B | 3.379 | 46.968,11 | 12.737 | 30.950,79 | 65,90% | 1.723 | 27,26 |
+| 2024 | C | 3.276 | 45.831,21 | 12.416 | 30.180,89 | 65,85% | 1.723 | 26,60 |
+
+**Chênh lệch so với kịch bản A.** Hai dòng bị loại trong kịch bản B có `Order Date` 2021-04-23 và 2021-11-24, đều thuộc năm 2021. Vì vậy kịch bản B không ảnh hưởng đến các năm 2022–2024.
+
+| Kỳ | KB | Sales | Sales % | Units % | Gross Profit % | Biên (điểm %) | Estimated Orders | Estimated AOV % |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Toàn kỳ | B | −36,00 | −0,03% | −0,03% | −0,03% | −0,001 | 0 | −0,03% |
+| Toàn kỳ | C | −3.499,51 | −2,47% | −2,55% | −2,53% | −0,043 | 0 | −2,47% |
+| 2021 | B | −36,00 | −0,12% | −0,13% | −0,13% | −0,004 | 0 | −0,12% |
+| 2021 | C | −586,67 | −2,03% | −2,12% | −2,10% | −0,047 | 0 | −2,03% |
+| 2022 | C | −792,63 | −2,73% | −2,75% | −2,79% | −0,042 | 0 | −2,73% |
+| 2023 | C | −983,31 | −2,67% | −2,78% | −2,72% | −0,037 | 0 | −2,67% |
+| 2024 | C | −1.136,90 | −2,42% | −2,52% | −2,49% | −0,045 | 0 | −2,42% |
+
+**Hoàn thành chỉ tiêu năm 2024.** Kịch bản B cho kết quả giống hệt A vì không loại dòng nào của năm 2024.
+
+| Phạm vi | KB | Doanh số thực tế | Chỉ tiêu | Chênh lệch | Mức hoàn thành | Trạng thái |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Toàn công ty | A | 46.968,11 | 45.000,00 | 1.968,11 | 104,37% | Achieved |
+| Toàn công ty | C | 45.831,21 | 45.000,00 | 831,21 | 101,85% | Achieved |
+| Chocolate | A | 43.379,96 | 27.000,00 | 16.379,96 | 160,67% | Achieved |
+| Chocolate | C | 42.243,06 | 27.000,00 | 15.243,06 | 156,46% | Achieved |
+| Other | A | 3.470,75 | 3.000,00 | 470,75 | 115,69% | Achieved |
+| Other | C | 3.470,75 | 3.000,00 | 470,75 | 115,69% | Achieved |
+| Sugar | A | 117,40 | 15.000,00 | −14.882,60 | 0,78% | Not Achieved |
+| Sugar | C | 117,40 | 15.000,00 | −14.882,60 | 0,78% | Not Achieved |
+
+**Cách đọc kết quả**
+
+- **Kịch bản B gần như không ảnh hưởng.** Doanh số toàn kỳ giảm 36,00, tương đương 0,03%. Toàn bộ mức giảm nằm ở năm 2021.
+- **Kịch bản C làm giảm doanh số từng năm 2,03–2,73%.** Biên gần như giữ nguyên, vì doanh số và lợi nhuận gộp giảm với tỷ lệ gần bằng nhau.
+- **Estimated Orders không đổi ở mọi kịch bản.** Dòng đầu tiên của mỗi nhóm luôn được giữ, nên không đơn nào biến mất. Estimated AOV vì vậy giảm cùng tỷ lệ với doanh số.
+- **Phần vượt chỉ tiêu của toàn công ty nhạy với các dòng này.** Trong kịch bản C, doanh số 2024 chỉ giảm 2,42%, nhưng phần vượt chỉ tiêu giảm 57,77%, từ 1.968,11 còn 831,21. Lý do là phần vượt nhỏ so với tổng doanh số. Mức hoàn thành giảm từ 104,37% xuống 101,85%, vẫn là Achieved. Khi trình bày kết quả này, cần nêu cả hai con số.
+- **Lý do giữ các dòng nghi trùng.** Số liệu chính dùng kịch bản A vì chưa đủ bằng chứng xác định các dòng này là lỗi kỹ thuật (D2). Việc trạng thái chỉ tiêu không đổi không phải là lý do. Nếu sau này có bằng chứng một dòng bị lặp, dòng đó cần được xử lý dù ảnh hưởng lớn hay nhỏ.
+
+### Giới hạn
+
+- `Inferred Order Key` là khóa suy luận (A6). KPI liên quan giữ chữ “Estimated”.
+- Sensitivity Analysis cho biết kết quả thay đổi bao nhiêu, không cho biết dòng nào thật sự bị lặp.
+- Kết luận chỉ áp dụng cho ba kịch bản A, B và C. Phân tích chưa thử loại từng phần trong 313 dòng, chưa xét khả năng thiếu dòng, và không kiểm tra các giả định khác như phạm vi quốc gia của chỉ tiêu (A2).
+- Bước này chưa thiết kế mô hình dữ liệu. Các cột năm, quý và tháng thuộc bước 2.4.
+
+### Cách chạy lại
+
+Chạy [01](../sql/01_create_tables.sql), [02](../sql/02_data_quality.sql) rồi [03](../sql/03_data_cleaning.sql). Script 03 không cần SQLCMD Mode:
+
+```powershell
+sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\03_data_cleaning.sql
+```

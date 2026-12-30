@@ -1,8 +1,8 @@
 # Từ điển dữ liệu — FMCG Sales Performance Analysis
 
-**Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu và trường ở mục 7 là đề xuất, sẽ chốt ở Day 2.
+**Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu ở mục 2–5 và các trường ở mục 7.1 đã được triển khai ở Day 2.
 
-Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường **đề xuất** tạo trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Mã B được dẫn từ [business_requirements.md](business_requirements.md), mục 9. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
+Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường tạo thêm trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Mã B được dẫn từ [business_requirements.md](business_requirements.md), mục 9. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
 
 ## 1. Tổng quan
 
@@ -16,7 +16,7 @@ Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và 
 
 **Quy ước đọc bảng**
 
-- Kiểu dữ liệu là **đề xuất** cho SQL Server, dựa trên giá trị quan sát được. Quyết định cuối thuộc Day 2.
+- Cột “Kiểu đề xuất” ở mục 2–5 là kiểu đang dùng trong SQL Server, cho cả hai schema `stg` và `clean`. Bảng `uszips` không được nạp.
 - Bốn bảng nghiệp vụ không có ô trống và chỉ chứa ký tự ASCII, nên `VARCHAR` là đủ. Độ dài đề xuất có chừa thêm so với độ dài lớn nhất quan sát được.
 - Cột “Dùng” cho biết trường có phục vụ KPI hoặc bộ lọc trong [kpi_definitions.md](kpi_definitions.md) hay không.
 
@@ -91,21 +91,33 @@ Tệp này không được đưa lên Git và không thuộc pipeline chính (D9
 | `imprecise`, `military` | `BIT` | Tọa độ ước lượng, mã quân đội | Luôn là FALSE |
 | `timezone` | `VARCHAR(50)` | Múi giờ | |
 
-## 7. Trường đề xuất tạo khi xử lý
+## 7. Trường tạo thêm khi xử lý
 
-Các trường này **không có trong dữ liệu nguồn và chưa được tạo**. Tên và cách triển khai sẽ được chốt ở Day 2.
+Các trường này **không có trong dữ liệu nguồn**.
+
+### 7.1 Đã tạo trong schema `clean`
+
+Tạo bằng [03_data_cleaning.sql](../sql/03_data_cleaning.sql). Quy tắc và kết quả kiểm tra nằm trong [data_validation.md](data_validation.md), phần Day 2 – Data Cleaning. Trong `clean.Candy_Sales`, cột `Division` của nguồn được đổi tên thành `Source Division`, và mọi cột nguồn khác giữ nguyên tên và giá trị.
+
+| Bảng | Trường | Kiểu | Cách tạo | Mục đích | Căn cứ |
+| --- | --- | --- | --- | --- | --- |
+| Candy_Sales | `Source Division` | `VARCHAR(20)` | Đổi tên từ `Candy_Sales.Division`, giữ nguyên giá trị | Đối soát | D4 |
+| Candy_Sales | `Standard Division` | `VARCHAR(20)` | `Candy_Products.Division` tra qua `Product ID` | Phân tích theo Division và so với chỉ tiêu | D4 |
+| Candy_Sales | `Is Division Mismatch` | `BIT` | 1 khi `Source Division` khác `Standard Division` | Theo dõi sáu dòng khác biệt | D4 |
+| Candy_Sales | `Inferred Order Key` | `VARCHAR(20)` | Bỏ phần `-<Product ID>` ở cuối `Order ID` | Estimated Orders, Estimated AOV | D3, A6 |
+| Candy_Sales | `Is In Repeated Group` | `BIT` | 1 khi có ít nhất một dòng khác giống ở mọi cột nguồn ngoài `Row ID` | Xem trọn nhóm trùng nội dung, gồm cả dòng đầu tiên | D2 |
+| Candy_Sales | `Is Surplus Repeat` | `BIT` | 1 từ dòng thứ hai trở đi trong nhóm, xếp theo `Row ID` | Sensitivity Analysis. Không dùng để loại dòng khỏi số liệu chính | D2 |
+| Candy_Sales | `Is Likely Technical Repeat` | `BIT` | 1 cho `Row ID` 392 và 1700, với điều kiện là dòng dư | Sensitivity Analysis. Có khả năng lặp kỹ thuật, nguồn chưa xác nhận | L2 |
+| Candy_Targets | `Target Year` | `SMALLINT` | Gán 2024 cho ba dòng chỉ tiêu | Ghi rõ kỳ áp dụng. Cùng `Division` tạo thành khóa chính | D5, A1 |
+
+Số dòng đã kiểm tra: 5.111 `Inferred Order Key` phân biệt, 6 dòng có `Is Division Mismatch` bằng 1, và 620, 313, 2 dòng lần lượt cho ba cờ trùng.
+
+### 7.2 Đề xuất cho bước mô hình hóa
 
 | Trường đề xuất | Kiểu | Cách tạo | Mục đích | Căn cứ |
 | --- | --- | --- | --- | --- |
-| `Inferred Order Key` | `VARCHAR(20)` | Bỏ phần `-<Product ID>` ở cuối `Order ID` | Estimated Orders, Estimated AOV | D3, A6 |
-| `Standard Division` | `VARCHAR(20)` | `Candy_Products.Division` tra qua `Product ID` | Phân tích theo Division và so với chỉ tiêu | D4 |
-| `Source Division` | `VARCHAR(20)` | Đổi tên từ `Candy_Sales.Division`, giữ nguyên giá trị | Đối soát | D4 |
-| `Is Division Mismatch` | `BIT` | 1 khi `Source Division` khác `Standard Division` | Theo dõi sáu dòng khác biệt | D4 |
-| `Is Repeated Content` | `BIT` | 1 từ dòng thứ hai trở đi trong nhóm giống nhau ở mọi cột nguồn ngoài `Row ID`, xếp theo `Row ID` | Sensitivity Analysis. Không dùng để loại dòng khỏi số liệu chính | D2 |
 | `Order Year`, `Order Quarter`, `Order Month` | `SMALLINT`, `TINYINT`, `TINYINT` | Tách từ `Order Date` | Bộ lọc và xu hướng | D1 |
-| `Target Year` | `SMALLINT` | Gán hằng số 2024 cho ba dòng chỉ tiêu | Ghi rõ kỳ áp dụng của chỉ tiêu | D5, A1 |
-
-Giá trị kỳ vọng để kiểm tra khi triển khai: 5.111 `Inferred Order Key` phân biệt, 6 dòng có `Is Division Mismatch` bằng 1 và 313 dòng có `Is Repeated Content` bằng 1.
+| `Product Display Name` (trong DimProduct) | `VARCHAR(100)` | Lấy từ `Product Name`, sửa `Wonka Bar -Scrumdiddlyumptious` thành `Wonka Bar - Scrumdiddlyumptious`. Các tên khác giữ nguyên | Tên hiển thị trên báo cáo. `Product Name` gốc được giữ để đối chiếu với nguồn | Người dùng xác nhận ngày 2026-12-31 |
 
 ## 8. Quan hệ tiềm năng
 
