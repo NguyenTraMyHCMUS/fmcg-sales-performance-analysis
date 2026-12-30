@@ -45,6 +45,9 @@ secrets.local.json
 .vs/
 *.suo
 
+# Python bytecode from the profiling scripts
+__pycache__/
+
 # Operating system metadata
 .DS_Store
 ._*

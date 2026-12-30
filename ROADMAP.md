@@ -19,6 +19,9 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - Đọc từ điển nguồn và kiểm tra các tệp để xác định ý nghĩa các trường, mỗi dòng đại diện cho điều gì, khóa và phạm vi thời gian. Xác minh mức chi tiết và kỳ áp dụng của chỉ tiêu. Ghi lại những điểm còn chưa rõ.
 - Ghi định nghĩa KPI dựa trên các trường đã xác minh, gồm quy tắc tổng hợp và cách KPI thay đổi khi áp dụng bộ lọc.
 - **Đầu ra** — Yêu cầu nghiệp vụ, từ điển dữ liệu dự án và định nghĩa KPI có ghi những câu hỏi còn mở.
+- **Tiến độ**
+  - [x] Data Understanding — hoàn thành ngày 2026-12-31, kết quả ở [docs/data_profiling.md](docs/data_profiling.md).
+  - [ ] Business Understanding, từ điển dữ liệu dự án và định nghĩa KPI.
 
 ## Ngày 2 — Làm sạch và mô hình hóa dữ liệu
 
