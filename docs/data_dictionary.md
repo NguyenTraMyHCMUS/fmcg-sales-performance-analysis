@@ -1,0 +1,121 @@
+# Từ điển dữ liệu — FMCG Sales Performance Analysis
+
+**Trạng thái:** đã được người dùng xác nhận ngày 2026-12-31. Kiểu dữ liệu và trường ở mục 7 là đề xuất, sẽ chốt ở Day 2.
+
+Tài liệu mô tả các trường trong dữ liệu nguồn (mục 2–6) và các trường **đề xuất** tạo trong quá trình xử lý (mục 7). Tên trường nguồn được giữ nguyên tiếng Anh. Mã D, A và L được dẫn từ [data_profiling.md](data_profiling.md), mục 10. Từ điển gốc của Maven nằm ở [candy_distributor_data_dictionary.csv](../data/raw/candy_distributor_data_dictionary.csv).
+
+## 1. Tổng quan
+
+| Bảng nguồn | Mỗi dòng là | Số dòng | Khóa | Vai trò trong dự án |
+| --- | --- | ---: | --- | --- |
+| `Candy_Sales` | Một dòng bán hàng của một sản phẩm | 10.194 | `Row ID` | Doanh số, sản lượng, lợi nhuận gộp |
+| `Candy_Products` | Một sản phẩm | 15 | `Product ID` | Danh mục, giá, chi phí, Division chuẩn, nhà máy |
+| `Candy_Factories` | Một nhà máy | 5 | `Factory` | Tên và tọa độ nhà máy |
+| `Candy_Targets` | Chỉ tiêu 2024 của một Division | 3 | `Division` | Chỉ tiêu doanh số |
+| `uszips` | Một mã ZIP Hoa Kỳ | 33.787 | `zip` | Chỉ kiểm chứng địa lý Hoa Kỳ (D9), không vào pipeline chính |
+
+**Quy ước đọc bảng**
+
+- Kiểu dữ liệu là **đề xuất** cho SQL Server, dựa trên giá trị quan sát được. Quyết định cuối thuộc Day 2.
+- Bốn bảng nghiệp vụ không có ô trống và chỉ chứa ký tự ASCII, nên `VARCHAR` là đủ. Độ dài đề xuất có chừa thêm so với độ dài lớn nhất quan sát được.
+- Cột “Dùng” cho biết trường có phục vụ KPI hoặc bộ lọc trong [kpi_definitions.md](kpi_definitions.md) hay không.
+
+## 2. Candy_Sales
+
+| Trường | Kiểu đề xuất | Ý nghĩa nghiệp vụ | Dùng | Lưu ý chất lượng |
+| --- | --- | --- | --- | --- |
+| `Row ID` | `INT` | Mã duy nhất của dòng bán hàng. **Khóa chính** | Sales Lines | Duy nhất, đủ dãy 1–10.194 |
+| `Order ID` | `VARCHAR(40)` | Mã gồm quốc gia, năm, `Customer ID` và `Product ID` | Nguồn của Inferred Order Key | Từ điển gốc ghi “Unique order identifier”, nhưng thực tế không duy nhất (8.549 giá trị) và không đại diện cho một đơn hàng (L3) |
+| `Order Date` | `DATE` | Ngày đặt hàng. **Trục thời gian chính** (D1) | Có | 2021-01-03 đến 2024-12-30, định dạng `YYYY-MM-DD` |
+| `Ship Date` | `DATE` | Ngày gửi hàng theo nguồn | Không | Muộn hơn `Order Date` 2.000–2.011 ngày. Giữ lại nhưng không dùng (D1, L1) |
+| `Ship Mode` | `VARCHAR(20)` | Phương thức giao: Standard Class, Second Class, First Class, Same Day | Không | Dùng khi kiểm tra khóa đơn hàng |
+| `Customer ID` | `VARCHAR(10)` | Từ điển gốc ghi là mã khách hàng. Thực tế hoạt động như số đơn hàng | Đối soát khóa đơn hàng | Không dùng cho KPI khách hàng (D8, L4) |
+| `Country/Region` | `VARCHAR(50)` | Quốc gia: United States hoặc Canada | Có | Canada có 200 dòng, có dấu hiệu lặp mẫu đơn (L9) |
+| `City` | `VARCHAR(50)` | Thành phố của khách hàng | Không | 1.215 dòng Hoa Kỳ khác tên trong bảng ZIP (L8). Hai đơn có cả Calgary và Edmonton |
+| `State/Province` | `VARCHAR(50)` | Bang hoặc tỉnh | Không | 59 giá trị |
+| `Postal Code` | `VARCHAR(10)` | Mã bưu chính | Không | **Phải giữ dạng văn bản.** 449 dòng có mã bắt đầu bằng 0. Mã Canada chỉ có 3 ký tự |
+| `Division` | `VARCHAR(20)` | Division ghi trên giao dịch | Chỉ đối soát | Sáu dòng của `OTH-FIZ-56000` ghi Sugar trong khi danh mục ghi Other (D4) |
+| `Region` | `VARCHAR(20)` | Khu vực bán hàng: Pacific, Atlantic, Interior, Gulf | Có | Quy tắc gán khu vực không có trong nguồn |
+| `Product ID` | `VARCHAR(20)` | Mã sản phẩm. **Khóa ngoại** đến `Candy_Products` | Có | Khớp danh mục trên mọi dòng |
+| `Product Name` | `VARCHAR(100)` | Tên sản phẩm | Lấy từ Products | Khớp danh mục trên mọi dòng |
+| `Sales` | `DECIMAL(10,2)` | Doanh số của **dòng** này | Có | Từ điển gốc ghi “of order”, nhưng giá trị là của từng dòng. Bằng `Units × Unit Price` trên mọi dòng |
+| `Units` | `INT` | Số đơn vị bán ra của dòng | Có | 1–14 |
+| `Gross Profit` | `DECIMAL(10,2)` | Lợi nhuận gộp của dòng | Có | Bằng `Sales − Cost` trên mọi dòng |
+| `Cost` | `DECIMAL(10,2)` | Chi phí sản xuất của dòng | Kiểm tra Gross Profit | Bằng `Units × Unit Cost` trên mọi dòng |
+
+**Vấn đề ở cấp bảng:** 313 dòng dư giống một dòng khác ở mọi cột ngoài `Row ID`. Các dòng này được giữ trong số liệu chính (D2, L2). Nguồn không có đơn vị tiền tệ (D6, L5).
+
+## 3. Candy_Products
+
+| Trường | Kiểu đề xuất | Ý nghĩa nghiệp vụ | Dùng | Lưu ý chất lượng |
+| --- | --- | --- | --- | --- |
+| `Division` | `VARCHAR(20)` | Ngành hàng. **Phân loại chuẩn của dự án** (D4) | Có | Chocolate 5 sản phẩm, Sugar 6, Other 4 |
+| `Product Name` | `VARCHAR(100)` | Tên sản phẩm | Có | Một tên viết không đều: `Wonka Bar -Scrumdiddlyumptious` thiếu khoảng trắng sau dấu gạch |
+| `Factory` | `VARCHAR(50)` | Nhà máy sản xuất. **Khóa ngoại** đến `Candy_Factories` | Có | Là nhà máy theo danh mục, không phải nơi gửi thực tế (D10, A5) |
+| `Product ID` | `VARCHAR(20)` | Mã sản phẩm. **Khóa chính** | Có | Duy nhất 15/15 |
+| `Unit Price` | `DECIMAL(10,2)` | Giá bán một đơn vị | Kiểm tra Sales | Không đổi trong bốn năm |
+| `Unit Cost` | `DECIMAL(10,2)` | Chi phí sản xuất một đơn vị | Kiểm tra Cost | Không đổi trong bốn năm |
+
+## 4. Candy_Factories
+
+| Trường | Kiểu đề xuất | Ý nghĩa nghiệp vụ | Dùng | Lưu ý chất lượng |
+| --- | --- | --- | --- | --- |
+| `Factory` | `VARCHAR(50)` | Tên nhà máy. **Khóa chính** | Có | Duy nhất 5/5. Tên có dấu nháy đơn, cần chú ý khi viết SQL |
+| `Latitude` | `DECIMAL(9,6)` | Vĩ độ | Không | Nằm trong giới hạn hợp lệ |
+| `Longitude` | `DECIMAL(9,6)` | Kinh độ | Không | Nằm trong giới hạn hợp lệ |
+
+## 5. Candy_Targets
+
+| Trường | Kiểu đề xuất | Ý nghĩa nghiệp vụ | Dùng | Lưu ý chất lượng |
+| --- | --- | --- | --- | --- |
+| `Division` | `VARCHAR(20)` | Division được giao chỉ tiêu. **Khóa chính** | Có | Duy nhất 3/3, khớp ba Division của Products |
+| `Target` | `DECIMAL(12,2)` | Chỉ tiêu doanh số **cả năm 2024** | Có | Tệp không có cột năm. Năm 2024 lấy từ từ điển gốc. Không nêu lịch tài chính, quốc gia hay đơn vị tiền (A1–A3). Cơ cấu lệch xa doanh số thực tế (L11) |
+
+## 6. uszips (chỉ dùng cục bộ)
+
+Tệp này không được đưa lên Git và không thuộc pipeline chính (D9). Hai trường đánh dấu * có trong CSV nhưng từ điển Maven không mô tả.
+
+| Trường | Kiểu đề xuất | Ý nghĩa | Lưu ý |
+| --- | --- | --- | --- |
+| `zip` | `CHAR(5)` | Mã ZIP. **Khóa chính** | Giữ dạng văn bản, 2.582 mã bắt đầu bằng 0 |
+| `lat`, `lng` | `DECIMAL(9,6)` | Tọa độ của mã ZIP | |
+| `city` | `VARCHAR(50)` | Tên thành phố chính thức theo USPS | Có thể khác tên trong Sales (L8) |
+| `state_id`, `state_name` | `CHAR(2)`, `VARCHAR(50)` | Mã và tên bang | Khớp Sales trên 9.994 dòng Hoa Kỳ |
+| `zcta` | `BIT` | Có phải ZIP Code Tabulation Area không | Luôn là TRUE |
+| `parent_zcta` | `CHAR(5)` | ZCTA chứa mã ZIP này | Luôn trống |
+| `population` | `INT` | Dân số ước tính | 17 ô trống |
+| `density` | `DECIMAL(10,1)` | Dân số trên mỗi km² | 17 ô trống |
+| `county_fips`, `county_name` | `CHAR(5)`, `NVARCHAR(50)` | County chính | Tên có ký tự ngoài ASCII |
+| `county_weights` | `NVARCHAR(200)` | Tỷ trọng của từng county, dạng JSON | |
+| `county_names_all`*, `county_fips_all`* | `NVARCHAR(100)`, `VARCHAR(50)` | Danh sách county liên quan | Phân cách bằng dấu gạch đứng |
+| `imprecise`, `military` | `BIT` | Tọa độ ước lượng, mã quân đội | Luôn là FALSE |
+| `timezone` | `VARCHAR(50)` | Múi giờ | |
+
+## 7. Trường đề xuất tạo khi xử lý
+
+Các trường này **không có trong dữ liệu nguồn và chưa được tạo**. Tên và cách triển khai sẽ được chốt ở Day 2.
+
+| Trường đề xuất | Kiểu | Cách tạo | Mục đích | Căn cứ |
+| --- | --- | --- | --- | --- |
+| `Inferred Order Key` | `VARCHAR(20)` | Bỏ phần `-<Product ID>` ở cuối `Order ID` | Estimated Orders, Estimated AOV | D3, A6 |
+| `Standard Division` | `VARCHAR(20)` | `Candy_Products.Division` tra qua `Product ID` | Phân tích theo Division và so với chỉ tiêu | D4 |
+| `Source Division` | `VARCHAR(20)` | Đổi tên từ `Candy_Sales.Division`, giữ nguyên giá trị | Đối soát | D4 |
+| `Is Division Mismatch` | `BIT` | 1 khi `Source Division` khác `Standard Division` | Theo dõi sáu dòng khác biệt | D4 |
+| `Is Repeated Content` | `BIT` | 1 từ dòng thứ hai trở đi trong nhóm giống nhau ở mọi cột nguồn ngoài `Row ID`, xếp theo `Row ID` | Sensitivity Analysis. Không dùng để loại dòng khỏi số liệu chính | D2 |
+| `Order Year`, `Order Quarter`, `Order Month` | `SMALLINT`, `TINYINT`, `TINYINT` | Tách từ `Order Date` | Bộ lọc và xu hướng | D1 |
+| `Target Year` | `SMALLINT` | Gán hằng số 2024 cho ba dòng chỉ tiêu | Ghi rõ kỳ áp dụng của chỉ tiêu | D5, A1 |
+
+Giá trị kỳ vọng để kiểm tra khi triển khai: 5.111 `Inferred Order Key` phân biệt, 6 dòng có `Is Division Mismatch` bằng 1 và 313 dòng có `Is Repeated Content` bằng 1.
+
+## 8. Quan hệ tiềm năng
+
+Các quan hệ dưới đây được quan sát từ dữ liệu. Mô hình dữ liệu sẽ được thiết kế ở Day 2.
+
+| Từ | Đến | Qua trường | Kiểu | Kết quả kiểm tra |
+| --- | --- | --- | --- | --- |
+| `Candy_Sales` | `Candy_Products` | `Product ID` | Nhiều–một | Khớp 10.194/10.194 dòng |
+| `Candy_Products` | `Candy_Factories` | `Factory` | Nhiều–một | Khớp 15/15 sản phẩm |
+| `Candy_Products` | `Candy_Targets` | `Division` | Nhiều–một | Khớp 15/15 sản phẩm |
+| `Candy_Sales` (Hoa Kỳ) | `uszips` | `Postal Code` = `zip` | Nhiều–một | Khớp 9.994/9.994 dòng, chỉ để kiểm chứng |
+
+**Rủi ro nhân số liệu:** chỉ tiêu ở cấp Division và năm, còn Sales ở cấp dòng. Nối trực tiếp hai bảng rồi cộng `Target` sẽ lặp chỉ tiêu theo từng dòng bán hàng. Phải tổng hợp Sales về cấp Division trước khi so sánh.

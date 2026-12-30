@@ -1,11 +1,13 @@
 # Script khảo sát dữ liệu
 
-Các script này tái lập kết quả khảo sát khóa đơn hàng trong [docs/data_profiling.md](../../docs/data_profiling.md). Chúng chỉ đọc `data/raw/`, tính toán trong bộ nhớ và in kết quả ra màn hình. Chúng phục vụ giai đoạn tìm hiểu dữ liệu và **không thuộc pipeline phân tích chính**, vốn dùng SQL Server và Power BI.
+Các script này tái lập kết quả khảo sát khóa đơn hàng trong [docs/data_profiling.md](../../docs/data_profiling.md) và kiểm tra dữ liệu có đủ cho các câu hỏi nghiệp vụ hay không. Chúng chỉ đọc `data/raw/`, tính toán trong bộ nhớ và in kết quả ra màn hình. Chúng phục vụ giai đoạn tìm hiểu dữ liệu và **không thuộc pipeline phân tích chính**, vốn dùng SQL Server và Power BI.
 
 | Script | Nội dung | Mục trong tài liệu |
 | --- | --- | --- |
 | `order_id_profile.py` | Cấu trúc `Order ID`, dòng lặp, tiền tố, `Customer ID` | 5 (dòng có nội dung lặp), 6.1–6.4 |
 | `order_key_candidates.py` | So sánh 8 khóa ứng viên, hai tiền tố bất thường, đơn Canada, tác động KPI, tính không cộng dồn của Estimated Orders | 6.4–6.7, 6.9 |
+| `question_feasibility.py` | Số dòng và số tháng có dữ liệu theo từng nhóm phân tích | [business_requirements.md](../../docs/business_requirements.md), mục 6 |
+| `kpi_reference_values.py` | Tính thử KPI, kiểm tra biên lợi nhuận ở cấp tổng hợp và giá trị đối chiếu | [kpi_definitions.md](../../docs/kpi_definitions.md), mục 3, 4 và 6 |
 | `superstore_reference_check.py` | Đối chiếu với Sample Superstore (tùy chọn, cần tệp ngoài) | 6.8 |
 | `common.py` | Đọc dữ liệu, định nghĩa khóa ứng viên, kiểm tra mã băm | |
 
@@ -13,11 +15,13 @@ Các bảng còn lại trong tài liệu (cấu trúc cột, từ điển, bản
 
 ## Cách chạy
 
-Cần Python 3.10 trở lên (đã chạy thử với 3.13 và 3.14). Hai script đầu chỉ dùng thư viện chuẩn. Có thể chạy từ thư mục bất kỳ vì đường dẫn dữ liệu được suy ra từ vị trí script. Ví dụ từ thư mục gốc của repository:
+Cần Python 3.10 trở lên (đã chạy thử với 3.13 và 3.14). Bốn script đầu chỉ dùng thư viện chuẩn. Có thể chạy từ thư mục bất kỳ vì đường dẫn dữ liệu được suy ra từ vị trí script. Ví dụ từ thư mục gốc của repository:
 
 ```
 python scripts/profiling/order_id_profile.py
 python scripts/profiling/order_key_candidates.py
+python scripts/profiling/question_feasibility.py
+python scripts/profiling/kpi_reference_values.py
 ```
 
 Mỗi script tính SHA-256 của các CSV trong `data/raw/` trước và sau khi chạy. Script dừng với thông báo lỗi nếu năm CSV được Git theo dõi khác phiên bản đã khảo sát hoặc nếu có tệp thay đổi trong khi chạy. `uszips.csv` không bắt buộc.

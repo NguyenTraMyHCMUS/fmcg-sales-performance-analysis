@@ -533,10 +533,9 @@ D1, D2 và D4–D7 được người dùng xác nhận ngày 2026-12-22 và gi�
 | L8 | Bảng ZIP chỉ bao phủ Hoa Kỳ. Tên thành phố trong Sales khác tên trong bảng tra ở 1.215 dòng. | Mục 5. | Không có tọa độ cho 200 dòng Canada. Phân tích theo thành phố cần chọn rõ nguồn tên. |
 | L9 | Các đơn Canada có dấu hiệu được tạo bằng cách lặp mẫu đơn. | 61/102 tiền tố có cùng chuỗi sản phẩm với một đơn Hoa Kỳ cùng mã. 29 mã lặp lại cùng ngày và sản phẩm qua các năm (mục 6.4). | Canada chiếm 2.953,29 Sales toàn kỳ và 1.008,76 năm 2024. Không diễn giải xu hướng Canada như hành vi mua thực tế. |
 | L10 | Dữ liệu gần như chắc chắn được chuyển thể từ bộ mẫu hư cấu Sample Superstore. | Khớp 10.194/10.194 dòng trên các trường đã đối chiếu (mục 6.8). | Nhận định kinh doanh minh họa phương pháp phân tích, không phản ánh một doanh nghiệp thật. |
+| L11 | Cơ cấu chỉ tiêu 2024 khác xa cơ cấu bán hàng. | Sugar được giao 15.000, bằng một phần ba tổng chỉ tiêu, trong khi doanh số Sugar cả bốn năm là 348,73 và riêng năm 2024 là 117,40. | Mức hoàn thành theo Division chênh lệch rất lớn. Nguồn không giải thích, nên không kết luận Sugar kém hiệu quả chỉ từ con số này. |
 
 ### 10.4 Việc chuyển sang các bước sau
 
-- **Data Understanding** đã hoàn thành ngày 2026-12-31. Các bước dưới đây chưa được triển khai.
-- **Business Understanding.** Xác định người đọc, câu hỏi nghiệp vụ và phạm vi từng trang dựa trên D1–D10.
-- **KPI Definitions.** Định nghĩa công thức, mức tổng hợp, bộ lọc và cách xử lý mẫu số bằng 0 cho KPI hoàn thành chỉ tiêu theo D4–D7 và cho Estimated Orders, Estimated AOV theo D3.
+- **Data Understanding** đã hoàn thành ngày 2026-12-31. Kết quả được dùng trong [business_requirements.md](business_requirements.md), [kpi_definitions.md](kpi_definitions.md) và [data_dictionary.md](data_dictionary.md).
 - **Day 2.** Thực hiện Sensitivity Analysis cho 313 dòng nghi trùng (D2), nên thêm kịch bản chỉ loại hai dòng dư của hai nhóm ở L2, và triển khai quy tắc Division chuẩn bằng SQL (D4), trong đó giữ một cột Division gốc để đối soát.

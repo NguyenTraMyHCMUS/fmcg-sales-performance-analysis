@@ -21,7 +21,8 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Đầu ra** — Yêu cầu nghiệp vụ, từ điển dữ liệu dự án và định nghĩa KPI có ghi những câu hỏi còn mở.
 - **Tiến độ**
   - [x] Data Understanding — hoàn thành ngày 2026-12-31, kết quả ở [docs/data_profiling.md](docs/data_profiling.md).
-  - [ ] Business Understanding, từ điển dữ liệu dự án và định nghĩa KPI.
+  - [x] Business Understanding — hoàn thành ngày 2026-12-31, kết quả ở [docs/business_requirements.md](docs/business_requirements.md), [docs/kpi_definitions.md](docs/kpi_definitions.md) và [docs/data_dictionary.md](docs/data_dictionary.md).
+  - [x] **Hoàn thành Day 1** ngày 2026-12-31.
 
 ## Ngày 2 — Làm sạch và mô hình hóa dữ liệu
 
