@@ -182,7 +182,7 @@ Mô hình Power BI nằm trong [dashboard/](../dashboard/README.md) và đọc s
 | Thứ tự tháng | `Month Name` và `Month Short Name` xếp theo `Month Number` | Nếu không, tháng sẽ xếp theo bảng chữ cái |
 | Số tiền | Fixed decimal number | Lưu chính xác bốn chữ số lẻ, nên tổng không phát sinh sai số như kiểu số thực |
 | `Postal Code` | Text | Giữ số 0 đầu và mã Canada có chữ cái |
-| Cột cộng dồn | Chỉ `Units`, `Sales`, `Cost`, `Gross Profit` và `Target` | Tránh Power BI tự cộng các cột như `Year` hoặc `Unit Price` |
+| Cột cộng dồn | Chỉ `Units`, `Sales`, `Cost`, `Gross Profit Amount` và `Target` | Tránh Power BI tự cộng các cột như `Year` hoặc `Unit Price` |
 
 **Các cột được ẩn** để tránh chọn nhầm khi dựng biểu đồ:
 
@@ -191,6 +191,11 @@ Mô hình Power BI nằm trong [dashboard/](../dashboard/README.md) và đọc s
 - `Product Name`. Báo cáo hiển thị `Product Display Name`.
 - Hai cờ nghi trùng.
 - `Month Number` và `Quarter Number`, chỉ dùng để sắp xếp hoặc tính toán.
+- `Units`, `Sales`, `Cost` và `Gross Profit Amount` của FactSales. Báo cáo dùng measure thay cho các cột này.
+
+**Tên cột khác SQL:** cột `Gross Profit` của `mart.FactSales` được đổi thành `Gross Profit Amount` trong Power BI để không trùng tên với measure Gross Profit. Đây là khác biệt duy nhất về tên cột.
+
+**Measure** nằm trong bảng riêng `_Measures` và được giải thích trong [dax_measures.md](dax_measures.md).
 
 ## 7. Giới hạn
 

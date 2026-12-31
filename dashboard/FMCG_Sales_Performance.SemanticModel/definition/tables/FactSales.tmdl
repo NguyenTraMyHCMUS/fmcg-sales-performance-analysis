@@ -55,6 +55,7 @@ table FactSales
 
 	column Units
 		dataType: int64
+		isHidden
 		formatString: #,0
 		lineageTag: f6970637-bad7-4da3-afc9-425a382bed3e
 		summarizeBy: sum
@@ -64,6 +65,7 @@ table FactSales
 
 	column Sales
 		dataType: decimal
+		isHidden
 		formatString: #,0.00
 		lineageTag: 5c8cad12-c967-41b2-81ab-09abb30353ad
 		summarizeBy: sum
@@ -73,6 +75,7 @@ table FactSales
 
 	column Cost
 		dataType: decimal
+		isHidden
 		formatString: #,0.00
 		lineageTag: fb0ac987-af21-42e8-a9d9-ea2f18e1345c
 		summarizeBy: sum
@@ -80,12 +83,13 @@ table FactSales
 
 		annotation SummarizationSetBy = User
 
-	column 'Gross Profit'
+	column 'Gross Profit Amount'
 		dataType: decimal
+		isHidden
 		formatString: #,0.00
 		lineageTag: 8c9fc9cd-73a1-451c-8053-fbe2a7b4d42b
 		summarizeBy: sum
-		sourceColumn: Gross Profit
+		sourceColumn: Gross Profit Amount
 
 		annotation SummarizationSetBy = User
 
@@ -125,9 +129,11 @@ table FactSales
 				        {"Gross Profit", Currency.Type},
 				        {"Is Surplus Repeat", type logical},
 				        {"Is Likely Technical Repeat", type logical}
-				    })
+				    }),
+				    // The measure is called Gross Profit, so the column gets a different name.
+				    Renamed = Table.RenameColumns(Typed, {{"Gross Profit", "Gross Profit Amount"}})
 				in
-				    Typed
+				    Renamed
 
 	annotation PBI_ResultType = Table
 

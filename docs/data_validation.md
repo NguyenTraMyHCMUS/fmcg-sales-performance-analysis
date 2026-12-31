@@ -566,3 +566,40 @@ Mỗi phép chạy một truy vấn DAX trên mô hình đang mở và một tru
 | DimGeography | 655 | 655 |
 
 Chỉ tiêu giữ nguyên 45.000 khi lọc theo năm hoặc sản phẩm là hành vi đúng của mô hình, vì FactTarget chỉ nối với DimDivision. Measure chỉ tiêu ở Day 5 phải để trống trong các ngữ cảnh đó.
+
+## Day 4 – DAX Measures
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** 17 measure trong bảng `_Measures`, gồm M1–M8, S1, O1–O3, hai ghi chú cỡ mẫu và hai measure phụ. Giải thích nằm trong [dax_measures.md](dax_measures.md).
+
+### Kết luận
+
+- Cả 1.181 giá trị được so đều khớp với [analysis_results.md](analysis_results.md), với SQL chạy trực tiếp hoặc với quy tắc trong [kpi_definitions.md](kpi_definitions.md).
+- Lần chạy đầu phát hiện một lỗi: Estimated AOV bị làm tròn ở bốn chữ số lẻ, làm lệch tỷ lệ tăng trưởng AOV ở phần rất nhỏ. Measure đã được sửa và toàn bộ phép kiểm tra được chạy lại.
+- Sau khi mở lại dự án và nạp lại toàn bộ dữ liệu, mô hình vẫn có đúng năm quan hệ, và thiết lập tự dò quan hệ vẫn tắt trong tệp dự án.
+- Đây là kiểm chứng ở tầng measure. Slicer, cross-filter và Edit interactions trên trang thật cần được nghiệm thu ở bước 4.3 và Day 5.
+
+### Kết quả theo nhóm
+
+Các truy vấn DAX chạy trên mô hình đang mở trong Power BI Desktop và mô phỏng bộ lọc của slicer.
+
+| Nhóm kiểm tra | Phạm vi | Số giá trị | Kết quả |
+| --- | --- | ---: | --- |
+| M1–M7, S1, O1, O2 và ghi chú cỡ mẫu | Bốn năm × 11 bộ lọc: không lọc, Country, Region, Division và Pacific + Chocolate | 484 | Khớp |
+| O3 | Toàn công ty và từng Country, Region, Division, bốn năm | 80 | Khớp |
+| Sales Share % trên thẻ KPI | Tử số và mẫu số cùng phạm vi, luôn bằng 100% | 44 | Khớp |
+| Bảng Q2a, Q2b, Q3a, Q3b | Tháng, quý, khu vực và khu vực theo quý | 189 | Khớp |
+| Bảng Q5a, Q6, Q8, Q10 | Sản phẩm, nhà máy và sản phẩm trong Division | 108 | Khớp |
+| Mẫu số theo B13 | Top 5 cộng lại 92,36%, bấm vào sản phẩm hoặc nhà máy, bảng Division – sản phẩm | 25 | Khớp |
+| Sales Share % khi kết hợp bộ lọc | Sáu tổ hợp slicer, năm cách chia dòng, so với SQL | 143 | Khớp |
+| YoY khi kết hợp bộ lọc | Bốn tổ hợp Country, Region, Division qua bốn năm, so với SQL | 32 | Khớp |
+| YoY phải để trống | Năm 2021, hai năm liền nhau, hai năm cách nhau, không chọn năm, chỉ chọn tháng | 30 | Khớp |
+| YoY cho một phần của năm | Một tháng, ba tháng liền nhau, hai tháng cách nhau | 3 | Khớp |
+| Không phát sinh giao dịch | Fun Dip 2024, Nerds 2023 và Nerds 2024 | 22 | Khớp |
+| Kỳ ngoài 2021–2024 | Mọi measure để trống | 15 | Khớp |
+| Estimated Orders không cộng dồn | 5.111 và 1.723 so với tổng theo Division và sản phẩm | 6 | Khớp |
+
+### Điểm cần kiểm tra ở bước sau
+
+- **B12:** khi không có bộ lọc Year, truy vấn của biểu đồ mùa vụ trả về đủ 48 điểm. Cần đặt tương tác từ slicer Year là None rồi kiểm tra lại trên trang.
+- **B13:** cần thử Top N và bấm chéo giữa các biểu đồ trên trang thật.
+- **B14:** cần kiểm tra ký hiệu “–” cho biên và AOV trống.

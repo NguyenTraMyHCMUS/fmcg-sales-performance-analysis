@@ -18,4 +18,5 @@ ref table DimGeography
 ref table DimProduct
 ref table FactSales
 ref table FactTarget
+ref table _Measures
 

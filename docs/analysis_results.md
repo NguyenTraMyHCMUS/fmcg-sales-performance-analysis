@@ -60,7 +60,7 @@ Dùng để kiểm tra các thẻ KPI khi chọn một năm và một bộ lọc
 | Region | Pacific | 11.548,42 | 3.065 | 7.572,50 | 65,57% | 27,59% | 24,14% | 26,18% | 428 | 26,98 |
 | Region + Division | Pacific + Chocolate | 10.453,42 | 2.958 | 7.042,30 | 67,37% | 21,89% | 22,38% | 21,81% | 418 | 25,01 |
 
-Canada năm 2023 có YoY được tính trên 28 dòng của năm 2022, và Sugar có 12–13 dòng mỗi năm. Các tỷ lệ này không dùng để nhận định xu hướng. Estimated Orders theo Division không cộng lại bằng tổng, vì một đơn có thể chứa sản phẩm của nhiều Division.
+Canada năm 2023 có YoY được tính trên 28 dòng của năm 2022, và Sugar chỉ có 4, 5, 12 và 13 dòng lần lượt trong các năm 2021–2024. Các tỷ lệ này không dùng để nhận định xu hướng. Estimated Orders theo Division không cộng lại bằng tổng, vì một đơn có thể chứa sản phẩm của nhiều Division.
 
 ### 2.2 Q1 – Thay đổi theo năm
 

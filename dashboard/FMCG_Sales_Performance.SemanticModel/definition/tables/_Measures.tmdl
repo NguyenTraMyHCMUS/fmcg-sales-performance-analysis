@@ -1,0 +1,195 @@
+/// All measures of the report. Use these instead of the columns of FactSales.
+table _Measures
+	lineageTag: fa470339-5c3c-593f-a965-605f1fe46a98
+
+	/// M1. Total sales value. Zero when the catalog has products in scope but nothing was sold.
+	measure 'Total Sales' = IF ( [Valid Scope], SUM ( FactSales[Sales] ) + 0 )
+		formatString: #,0.00
+		displayFolder: 1 Sales
+		lineageTag: cf19239e-2a07-52ea-bde6-53fd124f3503
+
+	/// M2. Units sold.
+	measure 'Total Units' = IF ( [Valid Scope], SUM ( FactSales[Units] ) + 0 )
+		formatString: #,0
+		displayFolder: 1 Sales
+		lineageTag: c9175163-a7ac-5c91-8b79-e95408ddf0c0
+
+	/// M3. Sales minus production cost.
+	measure 'Gross Profit' = IF ( [Valid Scope], SUM ( FactSales[Gross Profit Amount] ) + 0 )
+		formatString: #,0.00
+		displayFolder: 1 Sales
+		lineageTag: 700142c6-9a4e-5bd9-aa27-4c46648a0151
+
+	/// M4. Total gross profit divided by total sales, never an average of margins. Blank when there are no sales.
+	measure 'Gross Profit Margin %' = DIVIDE ( [Gross Profit], [Total Sales] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 1 Sales
+		lineageTag: 8c5763ad-02e3-5b6e-9549-78d3ed7ea1d1
+
+	/// M5. Change against the same period of the previous year. Blank unless exactly one year is in scope and the previous period has sales.
+	measure 'YoY Sales Growth %' =
+			VAR CurrentValue = [Total Sales]
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ),
+			        VAR PriorValue =
+			            CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 2 Growth
+		lineageTag: ec10f88e-cd00-50ec-9838-23da341e698c
+
+	/// M6. Same rules as YoY Sales Growth %.
+	measure 'YoY Units Growth %' =
+			VAR CurrentValue = [Total Units]
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ),
+			        VAR PriorValue =
+			            CALCULATE ( [Total Units], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 2 Growth
+		lineageTag: 08aedc00-436f-5e77-9a3f-c8d665c41c13
+
+	/// M7. Same rules as YoY Sales Growth %.
+	measure 'YoY Gross Profit Growth %' =
+			VAR CurrentValue = [Gross Profit]
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ),
+			        VAR PriorValue =
+			            CALCULATE ( [Gross Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 2 Growth
+		lineageTag: 2368f528-a84e-55a8-89cb-03ba8bb52cc6
+
+	/// M8. Share of the sales selected by Year, Country, Region and Division. The product, factory or Top N shown in a visual does not change the denominator (decision B13).
+	measure 'Sales Share %' = DIVIDE ( [Total Sales], [Scope Sales] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 3 Share
+		lineageTag: 06dc180c-653c-5d3f-b2ce-580866986d15
+
+	/// S1. Number of sales lines. Not the number of orders.
+	measure 'Sales Lines' = IF ( [Valid Scope], COUNTROWS ( FactSales ) + 0 )
+		formatString: #,0
+		displayFolder: 4 Sample size
+		lineageTag: d5cd0467-00a3-5264-9a04-20a001511e79
+
+	/// Warning for KPIs of the selected period: no sales, or fewer than 30 sales lines (decision B3). A reading aid, not a statistical test.
+	measure 'Sample Note' =
+			VAR CurrentLines = [Sales Lines]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( CurrentLines ), BLANK (),
+			        CurrentLines = 0, "No sales in period",
+			        CurrentLines < 30, "Small sample"
+			    )
+		displayFolder: 4 Sample size
+		lineageTag: a533f412-aafe-516e-8963-b375cbb4a00c
+
+	/// Warning for growth KPIs: the current or the previous period has fewer than 30 sales lines. Blank when growth itself is blank.
+	measure 'YoY Sample Note' =
+			VAR CurrentLines = [Sales Lines]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( [YoY Sales Growth %] ),
+			        VAR PriorLines =
+			            CALCULATE ( [Sales Lines], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            IF ( MIN ( CurrentLines, PriorLines ) < 30, "Small sample" )
+			    )
+		displayFolder: 4 Sample size
+		lineageTag: b61141f5-ba01-5d44-add7-05cbcf635d47
+
+	/// O1. Distinct inferred order keys. Counted again at every level: never add up products or divisions.
+	measure 'Estimated Orders' = IF ( [Valid Scope], DISTINCTCOUNT ( FactSales[Inferred Order Key] ) + 0 )
+		formatString: #,0
+		displayFolder: 5 Orders (estimated)
+		lineageTag: 263718fc-4844-5fd2-a9af-808657356e84
+
+	/// O2. Sales per estimated order. With a Division or product filter, only the sales of that group are counted. Converted to a decimal number first, because money divided by a whole number keeps only four decimals.
+	measure 'Estimated AOV' = DIVIDE ( CONVERT ( [Total Sales], DOUBLE ), [Estimated Orders] )
+		formatString: #,0.00
+		displayFolder: 5 Orders (estimated)
+		lineageTag: ce16b92f-6b9e-598c-8253-3264db9cffdd
+
+	/// O3. Same rules as YoY Sales Growth %.
+	measure 'YoY Estimated Orders Growth %' =
+			VAR CurrentValue = [Estimated Orders]
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ),
+			        VAR PriorValue =
+			            CALCULATE ( [Estimated Orders], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 5 Orders (estimated)
+		lineageTag: cbee7617-0031-5c75-8caf-83a244e0b6cf
+
+	/// O3. Same rules as YoY Sales Growth %.
+	measure 'YoY Estimated AOV Growth %' =
+			VAR CurrentValue = [Estimated AOV]
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ),
+			        VAR PriorValue =
+			            CALCULATE ( [Estimated AOV], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			        RETURN
+			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 5 Orders (estimated)
+		lineageTag: b4bda9e6-8987-5157-85cb-91217bc2541b
+
+	/// True when the filters keep at least one date in 2021-2024 and one catalog product. Separates zero sales from combinations that do not exist, such as a product under another Division.
+	measure 'Valid Scope' = NOT ISEMPTY ( DimDate ) && NOT ISEMPTY ( DimProduct )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 2697493e-5868-55cb-9892-6e3a250dc345
+
+	/// Denominator of Sales Share % (decision B13). Ignores every product column, and ignores the region or division of the current row while keeping what the user selected.
+	measure 'Scope Sales' =
+			CALCULATE (
+			    [Total Sales],
+			    REMOVEFILTERS (
+			        DimProduct[Product ID],
+			        DimProduct[Product Name],
+			        DimProduct[Product Display Name],
+			        DimProduct[Division],
+			        DimProduct[Factory],
+			        DimProduct[Unit Price],
+			        DimProduct[Unit Cost]
+			    ),
+			    ALLSELECTED ( DimDivision ),
+			    ALLSELECTED ( DimGeography )
+			)
+		formatString: #,0.00
+		isHidden
+		displayFolder: Helpers
+		lineageTag: b494f91b-3c3e-54ea-aea3-eda44fd3571d
+
+	column Placeholder
+		isHidden
+		formatString: 0
+		lineageTag: 4cafcb10-b751-5e8c-b76a-13e9ac61b13c
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Placeholder]
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Placeholder", 0 )
+
