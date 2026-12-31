@@ -2,7 +2,7 @@
 
 ## US Candy Distributor
 
-Maven Analytics công bố bộ dữ liệu mẫu **US Candy Distributor** với nhãn **Public Domain**. Dự án dựa vào công bố này để phân phối lại năm CSV nguồn bên dưới và ghi nguồn Maven Analytics. Phạm vi này chỉ gồm dữ liệu nghiệp vụ và từ điển dữ liệu trong bảng. [Trang bộ dữ liệu và giấy phép](https://mavenanalytics.io/data-playground/us-candy-distributor)
+Maven Analytics công bố bộ dữ liệu mẫu **US Candy Distributor** với nhãn **Public Domain**. Dự án dựa vào công bố này để phân phối lại năm CSV nguồn bên dưới và ghi nguồn Maven Analytics. Phạm vi này chỉ gồm dữ liệu nghiệp vụ và từ điển dữ liệu trong bảng. Dữ liệu nguồn không thuộc giấy phép MIT và CC BY 4.0 của dự án, kể cả bản sao nằm trong tệp PBIX và workbook Excel. [Trang bộ dữ liệu và giấy phép](https://mavenanalytics.io/data-playground/us-candy-distributor)
 
 Có thể tải gói gốc từ trang bộ dữ liệu hoặc tải trực tiếp từ kho tệp của Maven. Khi cần khôi phục dữ liệu, giải nén năm CSV dưới đây vào `data/raw/` và giữ nguyên tên tệp cùng nội dung. [Tải gói ZIP gốc](https://maven-datasets.s3.amazonaws.com/US%20Candy%20Distributor/US%20Candy%20Distributor.zip)
 

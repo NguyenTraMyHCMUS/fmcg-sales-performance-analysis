@@ -85,4 +85,5 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Đầu ra** — Repository đã rà soát, README, ảnh chụp và tệp báo cáo. Chỉ commit hoặc push sau khi người dùng xác nhận rõ ràng.
 - **Tiến độ**
   - [x] 7.1 Portfolio Documentation & Presentation — hoàn thành ngày 2026-12-31, kết quả ở [README.md](README.md) và [Business Insights tiếng Anh](docs/business_insights.md).
-  - [ ] 7.2 Rà soát cuối và chuẩn bị công khai repository — chưa bắt đầu.
+  - [x] 7.2 Final Review & Portfolio Preparation — hoàn thành ngày 2026-12-31, kết quả thử tái lập ở [docs/data_validation.md](docs/data_validation.md).
+  - [x] **Hoàn thành Day 7** ngày 2026-12-31.

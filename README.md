@@ -50,22 +50,28 @@ Details: [data profiling](docs/data_profiling.md) (in Vietnamese).
 ## Data Analysis Workflow
 
 ```mermaid
-flowchart LR
-    A[CSV files] --> B[Load<br/>staging]
-    B --> C[Check quality<br/>and clean]
-    C --> D[Model<br/>facts and dimensions]
-    D --> E[Analyze<br/>SQL]
-    D --> F[Report<br/>Power BI]
-    E --> G[Validate<br/>Excel and Python]
-    F --> G
-    G --> H[Business<br/>insights]
+flowchart TB
+    CSV["Source CSV files"] --> SQLPREP["SQL Server:<br/>load, check and clean"]
+    SQLPREP --> MODEL["SQL Server:<br/>fact and dimension tables"]
+    MODEL --> SQL["SQL analysis"]
+    MODEL --> PBI["Power BI report"]
+    CSV --> XL["Excel calculation"]
+    SQL --> VAL["Cross-tool validation"]
+    PBI --> VAL
+    XL --> VAL
+    VAL --> INS["Business insights"]
 ```
 
-Business questions, KPI definitions and assumptions were written before the KPIs were built.
+Excel calculates the KPIs directly from the CSV files, without using the SQL or Power BI results. Python does the same for the additional figures behind the insights. Business questions, KPI definitions and assumptions were written before the KPIs were built.
 
 ## Data Model
 
-Sales and targets have different levels of detail: one row per sales line, and one row per division for the full year. They are therefore kept in two fact tables that share the division dimension. This prevents an annual target from being repeated on every sales line.
+The model is a **Fact Constellation Schema with a Snowflake Branch**.
+
+- **Fact constellation:** `FactSales` and `FactTarget` are two fact tables that share the `DimDivision` dimension.
+- **Snowflake branch:** `DimDivision` connects to `FactSales` through `DimProduct`, not directly.
+
+Sales and targets have different levels of detail: one row per sales line, and one row per division for the full year. Keeping them in separate tables prevents an annual target from being repeated on every sales line.
 
 ```mermaid
 erDiagram
@@ -76,9 +82,16 @@ erDiagram
     DimDivision ||--o{ FactTarget : "division"
 ```
 
-Each line is a one-to-many relationship, with the "many" side at the forked end. Details: [data model](docs/data_model.md) (in Vietnamese).
+Each line is a one-to-many relationship, with the "many" side at the forked end. Filters flow in **one direction only**, from the "one" side to the "many" side:
+
+- A division filter reaches both sales (`DimDivision` → `DimProduct` → `FactSales`) and targets (`DimDivision` → `FactTarget`), so the two can be compared by division.
+- Date, geography and product filters reach `FactSales` only. The source has no targets at those levels.
+
+Details: [data model](docs/data_model.md) (in Vietnamese).
 
 ## Dashboard Preview
+
+**View it without SQL Server:** [PDF, 3 pages](dashboard/FMCG_Sales_Performance.pdf) or [interactive PBIX file](dashboard/FMCG_Sales_Performance.pbix), which opens in Power BI Desktop (created with version 2.161) with the data already loaded.
 
 **1. Sales Overview** (shown at the top of this page). Sales, units and profit compared with the previous year, gross profit margin, monthly sales for all four years, and results by region.
 
@@ -122,7 +135,7 @@ Details: [validation workbook](excel/sales_validation.xlsx) (notes in Vietnamese
 ```
 ├── data/raw/      Source CSV files, unchanged
 ├── sql/           Six scripts, numbered in running order
-├── dashboard/     Power BI project (PBIP)
+├── dashboard/     Power BI project (PBIP), PBIX file and PDF export
 ├── excel/         Validation workbook
 ├── scripts/       Python scripts for profiling and validation
 ├── docs/          Requirements, KPI definitions, data model, validation, insights
@@ -132,6 +145,8 @@ Details: [validation workbook](excel/sales_validation.xlsx) (notes in Vietnamese
 The report, code, this README and [Business Insights](docs/business_insights.md) are in English. The other documents are in Vietnamese. Good starting points are the [KPI definitions](docs/kpi_definitions.md), [data model](docs/data_model.md) and [DAX measures](docs/dax_measures.md).
 
 ## How to Reproduce
+
+To view the report only, use the PDF or PBIX file above. The steps below rebuild everything from the CSV files.
 
 **Requirements:** Windows, SQL Server 2017 or later on the same machine (tested on 2022), `sqlcmd` and Power BI Desktop. Python 3.10 or later is needed only for step 3.
 
@@ -145,7 +160,7 @@ Get-ChildItem sql\*.sql | Sort-Object Name | ForEach-Object {
 }
 ```
 
-**2. Open the report.** Open `dashboard/FMCG_Sales_Performance.pbip` and select **Refresh**. For a server other than `localhost`, first change `ServerName` under **Transform data > Edit parameters**.
+**2. Open the report.** Open `dashboard/FMCG_Sales_Performance.pbip` and select **Refresh**. If asked to sign in, choose **Windows** and keep the current credentials. For a server other than `localhost`, first change `ServerName` under **Transform data > Edit parameters**.
 
 **3. Check the insight figures (optional).** This step needs `sqlcmd` but no extra Python packages.
 
@@ -163,3 +178,11 @@ The steps to rebuild the Excel workbook are in [excel/README.md](excel/README.md
 - Gross profit subtracts production cost only. Shipping, marketing and overheads are not in the data.
 - Customer-level analysis is left out because the customer IDs are not reliable enough.
 - Some groups are very small. For example, Sugar has only 13 sales lines in 2024.
+
+## License
+
+| Content | License |
+| --- | --- |
+| Code: `sql/`, `scripts/`, and the Power BI model and report (PBIP and PBIX) | [MIT](LICENSE) |
+| Original documents: README and other Markdown files, `images/`, the PDF export and the Excel workbook | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+| Source data: `data/raw/`, and the copies inside the PBIX and Excel files | Not covered by the two licenses above. Maven Analytics labels the [US Candy Distributor](https://mavenanalytics.io/data-playground/us-candy-distributor) dataset Public Domain |

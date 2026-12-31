@@ -1025,3 +1025,23 @@ python scripts/validation/verify_insights.py --server <tên máy chủ>
 - Workbook chỉ được kiểm thử trên một phiên bản: Microsoft 365 trên Windows, bản 64-bit, phiên bản 16.0 build 20625. Excel 2010 trở lên cho Windows là mức tương thích dự kiến, suy ra từ các hàm đã dùng và chưa được kiểm thử.
 - Số tham chiếu trong `ref_*` là giá trị tại ngày chạy. Khi dữ liệu hoặc measure thay đổi, cần tạo lại workbook.
 - Phản ứng của trang (tiêu chí 1, 6 và 9, cùng thao tác bấm ở tiêu chí 7 và 8) được thử trên Power BI Desktop, không phải bằng công thức Excel.
+
+## Day 7 – Kiểm tra khả năng tái lập
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** bản clone mới từ GitHub ở commit `f235210`, làm theo [README.md](../README.md).
+
+| Bước | Kết quả |
+| --- | --- |
+| Clone và so năm CSV nguồn với bản gốc | Giống từng byte |
+| Chạy `01`–`06` trên database đã có | Hoàn tất, không lỗi |
+| Chạy `01`–`06` từ khi chưa có database, trên một database tạm | Hoàn tất. Kết quả in ra và số dòng của 14 bảng giống lần chạy trên |
+| Chạy `verify_insights.py` | 0 phép kiểm tra FAIL |
+| Mở PBIP, lần đầu chưa có dữ liệu, rồi nhấn Refresh | Nạp đủ sáu bảng, FactSales có 10.194 dòng. Các số chính trên ba trang khớp kết quả đã kiểm chứng |
+| Mở riêng tệp PBIX | Ba trang hiện đúng số, không tạo kết nối nào tới SQL Server |
+| Giải nén PBIX để tìm thông tin riêng tư | Có 307 đường dẫn chứa tên tài khoản Windows do Power BI tự ghi. Đã thay bằng chuỗi trung tính. Không có mật khẩu hoặc email |
+| Mở lại PBIX sau khi thay | Ba trang và bộ lọc Division hoạt động đúng. Cả 10.194 dòng bán hàng khớp CSV |
+| Xuất PDF | Đủ ba trang, số khớp với báo cáo |
+
+**Lỗi gặp khi thử.** Ở lần Refresh đầu, dữ liệu đã nạp đủ nhưng hộp thoại không đóng. Lúc đó script kiểm tra đang truy vấn mô hình liên tục. Khi thử lại từ một bản clone mới và không truy vấn trong lúc nạp, Refresh hoàn tất bình thường.
+
+**Giới hạn.** Phép thử dùng cùng máy đã phát triển dự án, nơi Power BI đã lưu quyền truy cập SQL Server. Trên máy mới, Power BI sẽ hỏi cách đăng nhập ở lần Refresh đầu.

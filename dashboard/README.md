@@ -1,12 +1,18 @@
 # Báo cáo Power BI
 
-Dự án Power BI ở định dạng PBIP. Mô hình và báo cáo được lưu dưới dạng văn bản, nên Git hiện được từng thay đổi. Repository không chứa dữ liệu đã nạp hoặc thông tin đăng nhập.
+Dự án Power BI ở định dạng PBIP. Mô hình và báo cáo được lưu dưới dạng văn bản, nên Git hiện được từng thay đổi. PBIP không chứa dữ liệu đã nạp. Tệp PBIX đi kèm có chứa dữ liệu mẫu để xem ngay mà không cần SQL Server. Không tệp nào chứa mật khẩu.
 
 | Thành phần | Nội dung |
 | --- | --- |
 | `FMCG_Sales_Performance.pbip` | Tệp để mở dự án |
 | `FMCG_Sales_Performance.SemanticModel/` | Tham số kết nối, sáu bảng dữ liệu, năm quan hệ, bảng phụ `Product View` và các measure, viết bằng TMDL |
 | `FMCG_Sales_Performance.Report/` | Các trang báo cáo |
+| `FMCG_Sales_Performance.pbix` | Bản để xem và thao tác, đã có dữ liệu |
+| `FMCG_Sales_Performance.pdf` | Bản in ba trang ở năm 2024, không thao tác được |
+
+PBIP là bản gốc để chỉnh sửa. PBIX và PDF được xuất từ PBIP, nên cần xuất lại khi báo cáo hoặc dữ liệu thay đổi.
+
+**Trước khi commit một PBIX mới:** Power BI ghi đường dẫn thư mục làm việc, có tên tài khoản Windows, vào phần dữ liệu nén của tệp. Bản trong repository đã được thay tên này bằng `xxxxx`. Tìm kiếm thông thường không thấy vì phần này bị nén, cần giải nén `DataModel` bằng thư viện như `xpress9` để kiểm tra.
 
 Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model.md). Kết quả đối chiếu với SQL nằm trong [data_validation.md](../docs/data_validation.md), phần Day 4 và Day 5.
 
@@ -62,6 +68,10 @@ Phạm vi cố định: cả năm 2024, gồm Hoa Kỳ và Canada. Slicer của 
 - Trang không hiển thị chỉ tiêu theo sản phẩm hoặc tháng (D7), và không nêu nguyên nhân Sugar hụt chỉ tiêu, vì dữ liệu chỉ có 13 dòng bán hàng và không có thông tin về nguyên nhân.
 
 ## Cách mở
+
+**Chỉ xem báo cáo:** mở `FMCG_Sales_Performance.pbix` bằng Power BI Desktop và không nhấn Refresh. Nút này cần SQL Server.
+
+**Mở dự án PBIP:**
 
 **Yêu cầu:** Power BI Desktop trên Windows có hỗ trợ PBIP (dự án được tạo với bản 2.161), và database `FMCG_Sales` đã được tạo bằng script 01–04 trong `sql/`.
 

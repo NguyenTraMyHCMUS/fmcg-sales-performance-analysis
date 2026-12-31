@@ -1,2 +1,8 @@
 # Preserve the original bytes of source CSV files across platforms.
 /data/raw/*.csv -text
+
+# Never convert line endings inside binary files.
+*.pbix binary
+*.pdf binary
+*.xlsx binary
+*.png binary
