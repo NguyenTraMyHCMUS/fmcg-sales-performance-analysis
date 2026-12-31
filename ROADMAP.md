@@ -41,6 +41,11 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - Dùng T-SQL để khám phá xu hướng doanh số và khả năng sinh lời của sản phẩm. Phân tích mức độ hoàn thành chỉ tiêu trong phạm vi dữ liệu cho phép so sánh.
 - Lưu số liệu tổng và một số kết quả theo nhóm để đối chiếu với Power BI. Ghi bộ lọc và khoảng thời gian dùng trong từng phép so sánh.
 - **Đầu ra** — `05_data_analysis.sql` với các truy vấn có thể chạy lại và kết quả SQL dùng để kiểm chứng báo cáo.
+- **Tiến độ**
+  - [x] Bảy câu hỏi Must và bốn câu hỏi Should — hoàn thành ngày 2026-12-31, script [05_data_analysis.sql](sql/05_data_analysis.sql), kết quả và điều kiện lọc ở [docs/analysis_results.md](docs/analysis_results.md).
+  - [x] Kiểm chứng kết quả SQL — hoàn thành ngày 2026-12-31, kết quả ở [docs/data_validation.md](docs/data_validation.md).
+  - [x] Nhận định sơ bộ — hoàn thành ngày 2026-12-31, ở [docs/business_insights.md](docs/business_insights.md). Bản chính thức viết ở Day 6, sau khi đối chiếu Power BI.
+  - [x] **Hoàn thành Day 3** ngày 2026-12-31.
 
 ## Ngày 4 — DAX và trang Sales Overview
 

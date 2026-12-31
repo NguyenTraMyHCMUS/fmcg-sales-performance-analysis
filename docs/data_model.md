@@ -97,10 +97,19 @@ Mọi quan hệ là một–nhiều và lọc một chiều, từ phía “một
 
 | Không tạo | Lý do |
 | --- | --- |
-| FactSales – FactTarget | Khác grain. Nối trực tiếp làm chỉ tiêu lặp theo từng dòng bán hàng, thành 88.485.000 thay vì 45.000 |
+| FactSales – FactTarget | Khác grain. Nối trực tiếp làm chỉ tiêu lặp theo từng dòng bán hàng. Với năm 2024, tổng chỉ tiêu thành 88.461.000 thay vì 45.000 (xem bảng bên dưới) |
 | DimDate – FactTarget | Chỉ tiêu ở cấp năm, còn DimDate ở cấp ngày. Nối qua `Year` tạo quan hệ nhiều–nhiều. Gán chỉ tiêu vào một ngày đại diện sẽ làm nó xuất hiện như chỉ tiêu của ngày hoặc tháng đó (D7) |
 | DimProduct, DimGeography – FactTarget | Nguồn không có chỉ tiêu theo sản phẩm hoặc khu vực (D7) |
 | DimDivision – FactSales | Tạo đường lọc thứ hai bên cạnh đường qua DimProduct. Hai đường cùng đến một bảng là đường lọc mơ hồ |
+
+**Tổng chỉ tiêu bị nhân lên bao nhiêu khi JOIN sai, năm 2024.** Con số phụ thuộc vào Division dùng để nối, vì hai dòng Fizzy Lifting Drinks năm 2024 được nguồn ghi là Sugar, còn danh mục xếp vào Other (D4).
+
+| Division dùng để nối | Chocolate (27.000) | Sugar (15.000) | Other (3.000) | Tổng chỉ tiêu sai |
+| --- | ---: | ---: | ---: | ---: |
+| Division gốc trong Sales (`stg`, `clean`) | 3.257 dòng | 15 dòng | 107 dòng | 88.485.000 |
+| Division chuẩn từ danh mục (`mart`) | 3.257 dòng | 13 dòng | 109 dòng | 88.461.000 |
+
+Chênh lệch 24.000 là hai dòng nhân với phần khác nhau giữa hai chỉ tiêu (15.000 − 3.000). Cả hai con số đều sai so với 45.000. Cách đúng là tổng hợp doanh số về cấp Division trước, rồi mới đặt cạnh chỉ tiêu.
 
 ## 4. Quyết định thiết kế
 

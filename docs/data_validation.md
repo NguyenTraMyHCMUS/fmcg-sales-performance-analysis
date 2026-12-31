@@ -161,7 +161,7 @@ Hai khóa và số cặp của chúng cùng bằng 5.111, nên mỗi khóa suy l
 | 9.7 | Chỉ tiêu Other | 3.000,00 | 3.000,00 | PASS |
 | 9.8 | Cột năm hoặc kỳ trong Targets | 0 | 0 | ACCEPTED |
 
-Mỗi dòng là chỉ tiêu cả năm của một Division. Nối thẳng chỉ tiêu vào các dòng bán hàng năm 2024 rồi cộng sẽ ra 88.485.000 thay vì 45.000. Phải tổng hợp Sales về cấp Division trước khi so sánh.
+Mỗi dòng là chỉ tiêu cả năm của một Division. Nối thẳng chỉ tiêu vào các dòng bán hàng năm 2024 theo Division gốc rồi cộng sẽ ra 88.485.000 thay vì 45.000. Nếu nối theo Division chuẩn của `mart`, tổng sai là 88.461.000 ([data_model.md](data_model.md), mục 3). Phải tổng hợp Sales về cấp Division trước khi so sánh.
 
 #### 10. Đối chiếu số tổng với Day 1
 
@@ -469,8 +469,61 @@ Chạy bằng PowerShell tại thư mục gốc của repository, theo đúng th
 
 ```powershell
 $env:DataPath = (Resolve-Path data\raw).Path
-sqlcmd -S "<server>\<instance>" -E -b -i sql\01_create_tables.sql
-sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
-sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\03_data_cleaning.sql
-sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\04_data_modeling.sql
+$server = "<server>\<instance>"
+$scripts = "01_create_tables.sql", "02_data_quality.sql", "03_data_cleaning.sql", "04_data_modeling.sql"
+
+foreach ($script in $scripts) {
+    sqlcmd -S $server -E -b -W -s "|" -i "sql\$script"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "$script failed (exit code $LASTEXITCODE). The remaining scripts were not run."
+        break
+    }
+}
+```
+
+Tham số `-b` làm `sqlcmd` trả về mã khác 0 khi script lỗi, và PowerShell lưu mã đó ở `$LASTEXITCODE`. PowerShell không tự dừng khi một chương trình bên ngoài báo lỗi, nên cần kiểm tra sau mỗi lệnh. Nếu bỏ qua, script 04 có thể dựng mô hình từ dữ liệu cũ của lần chạy trước mà không báo gì.
+
+## Day 3 – SQL Analysis
+
+**Ngày chạy:** 2026-12-31. **Script:** [05_data_analysis.sql](../sql/05_data_analysis.sql). **Nguồn:** `FMCG_Sales.mart`. Kết quả từng câu hỏi và điều kiện lọc nằm trong [analysis_results.md](analysis_results.md).
+
+### Kết luận
+
+- Script trả lời đủ bảy câu Must và bốn câu Should. Cả 73 phép kiểm tra trong script đều đạt.
+- Mọi con số hiển thị đã được tính lại độc lập từ CSV gốc và khớp hoàn toàn.
+- Script chỉ đọc. Mã kiểm tra nội dung của các bảng Sales và mô hình giống hệt nhau trước và sau khi chạy.
+- Đây là kết quả ở tầng SQL. Số liệu trên Power BI chưa có và sẽ được đối chiếu ở Day 4–5.
+
+### Các lớp kiểm chứng
+
+| Lớp | Cách làm | Kết quả |
+| --- | --- | --- |
+| So với Day 1 | Script so 48 giá trị với [kpi_definitions.md](kpi_definitions.md), vốn được tính từ CSV bằng Python | 48/48 đạt |
+| Nhất quán nội bộ | 25 phép, ví dụ: tổng khu vực, sản phẩm và Division bằng tổng công ty, tỷ trọng cộng lại bằng 100%, đủ 15 sản phẩm và 48 tháng, Q11 không mâu thuẫn với Q9 | 25/25 đạt |
+| Tính lại từ CSV | Python tính lại mọi bảng kết quả từ CSV gốc, không dùng SQL, rồi so từng ô | 1.326 giá trị, không ô nào lệch |
+| Chạy lại | Chạy script hai lần liên tiếp | Kết quả giống hệt |
+| Lỗi giả lập | Cài tám lỗi vào bản sao của `mart` trong `tempdb`, và một trường hợp chưa có `mart` | 9/9 bị chặn. Bản sao không cài lỗi đạt cả 73 phép |
+
+Script dừng với mã lỗi 50040 khi chưa có `mart` và 50041 khi có phép kiểm tra không đạt.
+
+| # | Lỗi được cài | Số phép không đạt | Ví dụ phép phát hiện |
+| ---: | --- | ---: | --- |
+| 1 | Mất một dòng bán hàng năm 2024 | 24 | Q1 Total Sales 2024 |
+| 2 | Chỉ tiêu của Sugar bị nhập hai lần | 4 | Q9 Sales Target 2024 |
+| 3 | Fizzy Lifting Drinks bị xếp vào Sugar | 5 | Q9 Actual Sales 2024 của Other và Sugar |
+| 4 | Thiếu Fun Dip trong danh mục | 6 | Q5 Số sản phẩm năm 2024 |
+| 5 | Kazookles bị trùng trong danh mục | 17 | Q5 Tổng doanh số sản phẩm |
+| 6 | DimDate thiếu tháng 6 năm 2024 | 32 | Q1 Total Sales 2024 |
+| 7 | Lợi nhuận gộp của Kazookles năm 2022 bị sửa | 4 | Q6 Biên sản phẩm thay đổi giữa các năm |
+| 8 | Một dòng bán hàng không có địa lý | 6 | Q3 Tổng khu vực |
+
+Đoạn mã Python và mã kiểm thử là công cụ tạm, không nằm trong repository.
+
+### Cách chạy lại
+
+Chạy sau script 04. Có thể mở tệp trong SSMS và nhấn Execute, hoặc dùng PowerShell tại thư mục gốc của repository:
+
+```powershell
+sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\05_data_analysis.sql
+if ($LASTEXITCODE -ne 0) { Write-Host "05_data_analysis.sql failed (exit code $LASTEXITCODE)." }
 ```
