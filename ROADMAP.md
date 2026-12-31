@@ -63,6 +63,10 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - Xây dựng trang **Product Performance** để so sánh doanh số và khả năng sinh lời giữa các nhóm sản phẩm phù hợp.
 - Xây dựng trang **Target Performance** để so sánh kết quả thực tế với chỉ tiêu ở cùng mức tổng hợp và kỳ đã xác minh. Ghi cách xử lý trường hợp thiếu chỉ tiêu hoặc bộ lọc nằm ngoài phạm vi áp dụng của chỉ tiêu.
 - **Đầu ra** — Hai trang Product Performance và Target Performance, hoàn tất báo cáo ba trang.
+- **Tiến độ**
+  - [x] 5.1 Viết measure DAX cho hai trang và đối chiếu với SQL — hoàn thành ngày 2026-12-31, giải thích ở [docs/dax_measures.md](docs/dax_measures.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
+  - [ ] 5.2 Thiết kế trang Product Performance.
+  - [ ] 5.3 Thiết kế trang Target Performance.
 
 ## Ngày 6 — Kiểm chứng số liệu và viết nhận định kinh doanh
 

@@ -195,6 +195,8 @@ Mô hình Power BI nằm trong [dashboard/](../dashboard/README.md) và đọc s
 
 **Tên cột khác SQL:** cột `Gross Profit` của `mart.FactSales` được đổi thành `Gross Profit Amount` trong Power BI để không trùng tên với measure Gross Profit. Đây là khác biệt duy nhất về tên cột.
 
+**Bảng `Product View`** chỉ có hai dòng, All products và Top 5, và không nối với bảng nào. Bảng chỉ lưu lựa chọn của nút Top 5 trên trang Product Performance, không chứa dữ liệu bán hàng.
+
 **Measure** nằm trong bảng riêng `_Measures` và được giải thích trong [dax_measures.md](dax_measures.md).
 
 ## 7. Giới hạn

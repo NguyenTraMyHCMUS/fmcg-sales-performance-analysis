@@ -188,6 +188,482 @@ table _Measures
 		displayFolder: 4 Sample size
 		lineageTag: bc54e0f4-ee42-57a1-b27e-934da8632aa6
 
+	/// M9. Share of the gross profit selected by Year, Country, Region and Division. Same denominator rules as Sales Share % (decision B13).
+	measure 'Gross Profit Share %' = DIVIDE ( [Gross Profit], [Scope Gross Profit] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 3 Share
+		lineageTag: 18fe16ec-0859-5454-b6db-0bc273f21a3c
+
+	/// Rank of one product by Total Sales among every product in the selected scope. Ties are ordered by Product ID. Blank for a product without sales, and on total rows.
+	measure 'Product Rank' =
+			VAR CurrentProduct = SELECTEDVALUE ( DimProduct[Product ID] )
+			VAR Products =
+			        CALCULATETABLE (
+			            ADDCOLUMNS ( VALUES ( DimProduct[Product ID] ), "@Sales", [Total Sales] ),
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            ALLSELECTED ( DimDivision ),
+			            ALLSELECTED ( DimGeography )
+			        )
+			VAR CurrentSales =
+			    MAXX ( FILTER ( Products, DimProduct[Product ID] = CurrentProduct ), [@Sales] )
+			RETURN
+			    IF (
+			        CurrentSales > 0,
+			        COUNTROWS (
+			            FILTER (
+			                Products,
+			                [@Sales] > CurrentSales
+			                    || [@Sales] = CurrentSales && DimProduct[Product ID] <= CurrentProduct
+			            )
+			        )
+			    )
+		formatString: 0
+		displayFolder: 3 Share
+		lineageTag: ba9a7f6a-9e7d-549a-ab03-579e5d77fb0f
+
+	/// M10. Share of this product plus every product ranked above it. Top N only changes how many rows are shown. Blank for a product without sales, and on total rows.
+	measure 'Cumulative Sales Share %' =
+			VAR CurrentProduct = SELECTEDVALUE ( DimProduct[Product ID] )
+			VAR Products =
+			        CALCULATETABLE (
+			            ADDCOLUMNS ( VALUES ( DimProduct[Product ID] ), "@Sales", [Total Sales] ),
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            ALLSELECTED ( DimDivision ),
+			            ALLSELECTED ( DimGeography )
+			        )
+			VAR CurrentSales =
+			    MAXX ( FILTER ( Products, DimProduct[Product ID] = CurrentProduct ), [@Sales] )
+			VAR RankedSales =
+			    SUMX (
+			        FILTER (
+			            Products,
+			            [@Sales] > CurrentSales
+			                || [@Sales] = CurrentSales && DimProduct[Product ID] <= CurrentProduct
+			        ),
+			        [@Sales]
+			    )
+			RETURN
+			    IF ( CurrentSales > 0, DIVIDE ( RankedSales, [Scope Sales] ) )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 3 Share
+		lineageTag: b3d180cb-d770-5168-a7ba-4db05441c507
+
+	/// Share of the five best-selling products in the selected scope. Ranked again whenever Year, Country, Region or Division changes. A clicked product or factory does not change it.
+	measure 'Top 5 Sales Share %' =
+			VAR Products =
+			        CALCULATETABLE (
+			            ADDCOLUMNS ( VALUES ( DimProduct[Product ID] ), "@Sales", [Total Sales] ),
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            ALLSELECTED ( DimDivision ),
+			            ALLSELECTED ( DimGeography )
+			        )
+			VAR Top5 =
+			    TOPN ( 5, Products, [@Sales], DESC, DimProduct[Product ID], ASC )
+			RETURN
+			    DIVIDE ( SUMX ( Top5, [@Sales] ), [Scope Sales] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 3 Share
+		lineageTag: 61f16f7d-af96-5e34-9cf3-a5e0a4aea614
+
+	/// Margin of every product in the selected scope. The benchmark of Q6, not affected by the product on the row, Top 5 or a clicked product (decision B13).
+	measure 'Overall Margin %' = DIVIDE ( [Scope Gross Profit], [Scope Sales] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 6 Margin analysis
+		lineageTag: 38d89f25-dfa9-560e-8eee-14b8136277d3
+
+	/// Gross Profit Margin % minus Overall Margin %, in percentage points. Blank when there are no sales.
+	measure 'Margin vs Overall (pp)' =
+			VAR CurrentMargin = [Gross Profit Margin %]
+			RETURN
+			    IF ( NOT ISBLANK ( CurrentMargin ), ( CurrentMargin - [Overall Margin %] ) * 100 )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: 6 Margin analysis
+		lineageTag: 299c2e18-5ff9-5e0b-b3ef-5d2c8a825c17
+
+	/// M11. Sales of the whole year 2024, United States and Canada, whatever the date or geography filters are. Available for the company, a Division or a product.
+	measure 'Actual Sales 2024' =
+			IF (
+			    [Fixed Scope Level],
+			    CALCULATE (
+			        [Total Sales],
+			        REMOVEFILTERS ( DimDate ),
+			        REMOVEFILTERS ( DimGeography ),
+			        DimDate[Year] = 2024
+			    )
+			)
+		formatString: #,0.00
+		displayFolder: 7 Target 2024
+		lineageTag: f5d8f07c-8aae-5780-9de5-b558153583be
+
+	/// M12. Annual target. Only for a Division or the company: blank when a product, date or geography column is on the visual (decision D7).
+	measure 'Sales Target 2024' =
+			IF (
+			    [Target Level],
+			    CALCULATE ( SUM ( FactTarget[Target] ), FactTarget[Target Year] = 2024 )
+			)
+		formatString: #,0.00
+		displayFolder: 7 Target 2024
+		lineageTag: ce43945a-ed9f-5f21-88eb-88151b58bb68
+
+	/// M13. Actual minus target. Positive means above target.
+	measure 'Target Variance' =
+			VAR TargetValue = [Sales Target 2024]
+			RETURN
+			    IF ( NOT ISBLANK ( TargetValue ), [Actual for Target] - TargetValue )
+		formatString: +#,0.00;-#,0.00;0.00
+		displayFolder: 7 Target 2024
+		lineageTag: b73db44d-4cab-52c2-9ee0-5a390b01346c
+
+	/// M14. Total actual divided by total target, never an average of Divisions.
+	measure 'Target Achievement %' = DIVIDE ( [Actual for Target], [Sales Target 2024] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 7 Target 2024
+		lineageTag: ef7f55a1-5c66-526a-a7fc-7000c0bf6d8a
+
+	/// Achieved from 100%, otherwise Not Achieved (decision B5). Compares the value before rounding.
+	measure 'Target Status' =
+			VAR Achievement = [Target Achievement %]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Achievement ),
+			        IF ( Achievement >= 1, "Achieved", "Not Achieved" )
+			    )
+		displayFolder: 7 Target 2024
+		lineageTag: 6c88a8aa-9fef-524e-9af5-331e679835e6
+
+	/// Sales of a product in 2024 divided by the 2024 sales of its own Division. Not the same denominator as Sales Share %. Blank when more than one Division is in scope.
+	measure 'Share of Division %' =
+			IF (
+			    HASONEVALUE ( DimProduct[Division] ),
+			    DIVIDE (
+			        [Actual Sales 2024],
+			        CALCULATE (
+			            [Actual Sales 2024],
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            VALUES ( DimProduct[Division] )
+			        )
+			    )
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 7 Target 2024
+		lineageTag: d6957510-6f63-5827-9474-aadfa5b7239a
+
+	/// Sample Note for the fixed scope of the Target Performance page: the whole year 2024, United States and Canada.
+	measure 'Sample Note 2024' =
+			IF (
+			    [Fixed Scope Level],
+			    CALCULATE (
+			        [Sample Note],
+			        REMOVEFILTERS ( DimDate ),
+			        REMOVEFILTERS ( DimGeography ),
+			        DimDate[Year] = 2024
+			    )
+			)
+		displayFolder: 7 Target 2024
+		lineageTag: 93fb4437-8217-55ce-9253-ed029a0c9673
+
+	/// Actual Sales 2024 of the whole company. Does not change when a Division, product, date or geography is selected (decision B11).
+	measure 'Company Actual Sales 2024' =
+			IF (
+			    [Target Level],
+			    CALCULATE (
+			        [Actual Sales 2024],
+			        REMOVEFILTERS ( DimProduct ),
+			        REMOVEFILTERS ( DimDivision )
+			    )
+			)
+		formatString: #,0.00
+		displayFolder: 7 Target 2024
+		lineageTag: 218ea8be-6ea5-5cc6-a8be-11a94d1f10d0
+
+	/// Sales Target 2024 of the whole company. Does not change when a Division, product, date or geography is selected (decision B11).
+	measure 'Company Sales Target 2024' =
+			IF (
+			    [Target Level],
+			    CALCULATE (
+			        [Sales Target 2024],
+			        REMOVEFILTERS ( DimProduct ),
+			        REMOVEFILTERS ( DimDivision )
+			    )
+			)
+		formatString: #,0.00
+		displayFolder: 7 Target 2024
+		lineageTag: 982396e4-b452-50bf-b03d-0f0708433a23
+
+	/// Target Variance of the whole company. Does not change when a Division, product, date or geography is selected (decision B11).
+	measure 'Company Target Variance' =
+			IF (
+			    [Target Level],
+			    CALCULATE (
+			        [Target Variance],
+			        REMOVEFILTERS ( DimProduct ),
+			        REMOVEFILTERS ( DimDivision )
+			    )
+			)
+		formatString: +#,0.00;-#,0.00;0.00
+		displayFolder: 7 Target 2024
+		lineageTag: bbc9f257-f38e-579e-a81d-7ca327d14387
+
+	/// Target Achievement % of the whole company. Does not change when a Division, product, date or geography is selected (decision B11).
+	measure 'Company Target Achievement %' =
+			IF (
+			    [Target Level],
+			    CALCULATE (
+			        [Target Achievement %],
+			        REMOVEFILTERS ( DimProduct ),
+			        REMOVEFILTERS ( DimDivision )
+			    )
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: 7 Target 2024
+		lineageTag: 23fc6106-2b44-54b6-84a9-d95bd465f850
+
+	/// Denominator of Gross Profit Share %. Same scope as Scope Sales (decision B13).
+	measure 'Scope Gross Profit' =
+			CALCULATE (
+			    [Gross Profit],
+			    REMOVEFILTERS (
+			        DimProduct[Product ID],
+			        DimProduct[Product Name],
+			        DimProduct[Product Display Name],
+			        DimProduct[Division],
+			        DimProduct[Factory],
+			        DimProduct[Unit Price],
+			        DimProduct[Unit Cost]
+			    ),
+			    ALLSELECTED ( DimDivision ),
+			    ALLSELECTED ( DimGeography )
+			)
+		formatString: #,0.00
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 39caf53d-39d8-5481-9184-f042a1a323bc
+
+	/// Visual filter of Q6: 1 when the product has sales and its margin is below Overall Margin %. Rounded to 10 decimals, so two equal margins are never told apart by floating-point noise.
+	measure 'Below Overall Margin' =
+			IF (
+			    HASONEVALUE ( DimProduct[Product ID] )
+			        && NOT ISBLANK ( [Gross Profit Margin %] )
+			        && ROUND ( [Gross Profit Margin %] - [Overall Margin %], 10 ) < 0,
+			    1
+			)
+		formatString: 0
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 52c559e4-482c-585b-a60a-e5ce537e2d81
+
+	/// Visual filter of the All products / Top 5 button: 1 when the product must be shown.
+	measure 'Show Product' =
+			IF (
+			    [Valid Scope]
+			        && (
+			            SELECTEDVALUE ( 'Product View'[Product View], "All products" ) = "All products"
+			                || NOT ISBLANK ( [Product Rank] ) && [Product Rank] <= 5
+			        ),
+			    1
+			)
+		formatString: 0
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 5c6da298-e953-57fe-a5ad-12c246a9a81d
+
+	/// False when a date or geography column is on the visual, because the 2024 total would be repeated on every row. A slicer does not make it false.
+	measure 'Fixed Scope Level' =
+			NOT (
+			    ISINSCOPE ( DimDate[Date] )
+			        || ISINSCOPE ( DimDate[Year] )
+			        || ISINSCOPE ( DimDate[Quarter Number] )
+			        || ISINSCOPE ( DimDate[Quarter] )
+			        || ISINSCOPE ( DimDate[Month Number] )
+			        || ISINSCOPE ( DimDate[Month Name] )
+			        || ISINSCOPE ( DimDate[Month Short Name] )
+			        || ISINSCOPE ( DimDate[Month Start] )
+			        || ISINSCOPE ( DimDate[Year Quarter] )
+			        || ISINSCOPE ( DimDate[Year Month] )
+			        || ISINSCOPE ( DimGeography[Geography Key] )
+			        || ISINSCOPE ( DimGeography[Country/Region] )
+			        || ISINSCOPE ( DimGeography[Region] )
+			        || ISINSCOPE ( DimGeography[State/Province] )
+			        || ISINSCOPE ( DimGeography[City] )
+			        || ISINSCOPE ( DimGeography[Postal Code] )
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 1707c45c-0f0b-5d9f-b313-41126969db00
+
+	/// True only for the company or a Division: no date, geography or product column on the visual (decisions B7 and D7).
+	measure 'Target Level' =
+			[Fixed Scope Level]
+			    && NOT (
+			        ISINSCOPE ( DimProduct[Product ID] )
+			            || ISINSCOPE ( DimProduct[Product Name] )
+			            || ISINSCOPE ( DimProduct[Product Display Name] )
+			            || ISINSCOPE ( DimProduct[Division] )
+			            || ISINSCOPE ( DimProduct[Factory] )
+			            || ISINSCOPE ( DimProduct[Unit Price] )
+			            || ISINSCOPE ( DimProduct[Unit Cost] )
+			    )
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 8a6f74eb-f8dc-5078-891a-52f7e697c155
+
+	/// Numerator of M13 and M14. Ignores a selected product or factory, so part of the sales is never compared with a whole target.
+	measure 'Actual for Target' =
+			CALCULATE (
+			    [Actual Sales 2024],
+			    REMOVEFILTERS (
+			        DimProduct[Product ID],
+			        DimProduct[Product Name],
+			        DimProduct[Product Display Name],
+			        DimProduct[Division],
+			        DimProduct[Factory],
+			        DimProduct[Unit Price],
+			        DimProduct[Unit Cost]
+			    )
+			)
+		formatString: #,0.00
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 28e9ced5-1cfc-5921-9698-f71af2c16365
+
+	/// O4. Percentage points that the change in product mix adds to or takes from the overall margin, against the same period of the previous year. The total equals the change of the overall margin. Blank without exactly one year, or without sales in either period.
+	measure 'Margin Mix Effect (pp)' =
+			VAR ScopeNow = [Scope Sales]
+			VAR ScopePrior =
+			    CALCULATE ( [Scope Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			VAR OverallPrior =
+			    CALCULATE ( [Overall Margin %], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[Year] ) && ScopeNow > 0 && ScopePrior > 0,
+			        SUMX (
+			            VALUES ( DimProduct[Product ID] ),
+			            VAR SalesNow = [Total Sales]
+			            VAR SalesPrior =
+			                CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			            VAR ProductMargin =
+			                COALESCE (
+			                    [Gross Profit Margin %],
+			                    CALCULATE ( [Gross Profit Margin %], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			                )
+			            RETURN
+			                ( DIVIDE ( SalesNow, ScopeNow ) - DIVIDE ( SalesPrior, ScopePrior ) )
+			                    * ( ProductMargin - OverallPrior ) * 100
+			        )
+			    )
+		formatString: +0.00;-0.00;0.00
+		displayFolder: 6 Margin analysis
+		lineageTag: 2b27af99-6fa2-5813-8923-d42edfb997cc
+
+	/// O5. Sales from 1 January 2024 to the end of the month on the axis. A month without sales keeps the previous value. Only for the company or a Division.
+	measure 'Cumulative Sales 2024' =
+			VAR LastDay =
+			    CALCULATE ( MAX ( DimDate[Date] ), DimDate[Year] = 2024 )
+			RETURN
+			    IF (
+			        [Target Reference Level] && NOT ISBLANK ( LastDay ),
+			        CALCULATE (
+			            [Total Sales],
+			            REMOVEFILTERS ( DimDate ),
+			            REMOVEFILTERS ( DimGeography ),
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            DimDate[Date] >= DATE ( 2024, 1, 1 ) && DimDate[Date] <= LastDay
+			        )
+			    )
+		formatString: #,0.00
+		displayFolder: 8 Cumulative 2024
+		lineageTag: 576302c8-4921-544d-95f9-8be8a541749d
+
+	/// Horizontal line of Q11: always the target of the whole year, the same value on every month. Not a monthly target (decisions B7 and B8). Use it only in the cumulative chart.
+	measure 'Annual Target Line 2024' =
+			IF (
+			    [Target Reference Level],
+			    CALCULATE ( SUM ( FactTarget[Target] ), FactTarget[Target Year] = 2024 )
+			)
+		formatString: #,0.00
+		displayFolder: 8 Cumulative 2024
+		lineageTag: 5e217265-9320-534a-be0a-3976fc509dc8
+
+	/// First month of 2024 in which cumulative sales reach the annual target.
+	measure 'Target Reached Month' =
+			VAR TargetValue = [Sales Target 2024]
+			VAR ReachedMonths =
+			    CALCULATETABLE (
+			        FILTER ( VALUES ( DimDate[Month Start] ), [Cumulative Sales 2024] >= TargetValue ),
+			        REMOVEFILTERS ( DimDate ),
+			        DimDate[Year] = 2024
+			    )
+			VAR FirstMonth = MINX ( ReachedMonths, DimDate[Month Start] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( TargetValue ),
+			        IF ( ISBLANK ( FirstMonth ), "Not reached in 2024", FORMAT ( FirstMonth, "mmm yyyy", "en-US" ) )
+			    )
+		displayFolder: 8 Cumulative 2024
+		lineageTag: ba7a23da-3df0-56d4-80e1-325f1cd0e9ab
+
+	/// True for the company or a Division, also with a month on the axis. False for a year, geography or product column.
+	measure 'Target Reference Level' =
+			NOT (
+			    ISINSCOPE ( DimDate[Year] )
+			        || ISINSCOPE ( DimGeography[Geography Key] )
+			        || ISINSCOPE ( DimGeography[Country/Region] )
+			        || ISINSCOPE ( DimGeography[Region] )
+			        || ISINSCOPE ( DimGeography[State/Province] )
+			        || ISINSCOPE ( DimGeography[City] )
+			        || ISINSCOPE ( DimGeography[Postal Code] )
+			        || ISINSCOPE ( DimProduct[Product ID] )
+			        || ISINSCOPE ( DimProduct[Product Name] )
+			        || ISINSCOPE ( DimProduct[Product Display Name] )
+			        || ISINSCOPE ( DimProduct[Division] )
+			        || ISINSCOPE ( DimProduct[Factory] )
+			        || ISINSCOPE ( DimProduct[Unit Price] )
+			        || ISINSCOPE ( DimProduct[Unit Cost] )
+			)
+		isHidden
+		displayFolder: Helpers
+		lineageTag: f319123d-a664-5f1d-ad98-0eada80d77c5
+
 	column Placeholder
 		isHidden
 		formatString: 0

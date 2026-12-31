@@ -112,6 +112,7 @@ Các quy tắc này áp dụng cho mọi KPI, trừ khi phần riêng của KPI 
 
 - **Ví dụ:** khi người dùng lọc Division bằng Chocolate, tỷ trọng năm sản phẩm Chocolate cộng lại bằng 100%. Khi chỉ hiển thị Top 5 của năm 2024, năm tỷ trọng cộng lại bằng 92,36%, không phải 100%.
 - **Thứ tự của M10:** xếp hạng trên **toàn bộ sản phẩm** trong phạm vi chuẩn theo Total Sales giảm dần. Khi bằng nhau, xếp theo `Product ID` để kết quả luôn ổn định. Top N chỉ quyết định số dòng được hiển thị.
+- **Top 5 Sales Share %** là M10 tại hạng 5 của phạm vi chuẩn. Top 5 được xếp hạng lại khi Year, Country, Region hoặc Division thay đổi. Phạm vi có từ năm sản phẩm có doanh số trở xuống cho kết quả 100%. Để trống khi phạm vi không có doanh số.
 - **Thiếu hoặc mẫu số 0:** để trống khi tổng của phạm vi chuẩn bằng 0 hoặc trống. Sản phẩm không phát sinh doanh số có tỷ trọng 0% và không được xếp hạng ở M10.
 - **Hiển thị:** tiêu đề hoặc chú thích của biểu đồ nêu rõ mẫu số.
 
@@ -139,6 +140,7 @@ Kiểm tra trên năm 2024 cho thấy mức sai lệch nếu mẫu số bị Top
 
 - **Ngữ cảnh bộ lọc:** luôn là cả năm 2024, gồm Hoa Kỳ và Canada. Thẻ KPI toàn công ty và biểu đồ so sánh ba Division không phản ứng với việc chọn Division hoặc bấm vào biểu đồ khác (B11). Chỉ M11 ở phần chi tiết sản phẩm thay đổi theo Division được chọn. Ma trận tương tác nằm trong [business_requirements.md](business_requirements.md), mục 5.1. M12–M14 để trống nếu bị đặt vào ngữ cảnh sản phẩm, tháng, quý, quốc gia, khu vực hoặc nhà máy. Không phân bổ chỉ tiêu xuống các cấp này (D7).
 - **Dòng tổng của M14:** tổng thực tế chia tổng chỉ tiêu, bằng 104,37%. Lấy trung bình ba Division cho 92,38%, là kết quả sai.
+- **Share of Division %** ở phần chi tiết sản phẩm là M11 của sản phẩm chia M11 của chính Division đó. Mẫu số này khác với M8. Để trống ở dòng tổng khi có nhiều Division.
 - **Trạng thái:** Achieved khi M14 từ 100% trở lên, Not Achieved khi dưới 100% (B5). So sánh trên giá trị chưa làm tròn.
 - **Quy tắc hiển thị:** không trình bày mức hoàn thành của toàn công ty tách rời khỏi ba Division. Phần vượt của Division này có thể che phần hụt của Division khác.
 - **Giả định:** năm dương lịch (A1), gồm cả Canada (A2), cùng đơn vị tiền (A3) và cùng cách phân loại Division (A4).

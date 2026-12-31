@@ -1,0 +1,27 @@
+/// Choices of the All products / Top 5 button. Not related to any other table: the measure Show Product reads the choice.
+table 'Product View'
+	lineageTag: fc8fbfab-ddba-560e-8d71-540e35eaf4c1
+
+	column 'Product View'
+		lineageTag: 1317ca3e-4166-553f-8bf0-fff6a2f7ac0d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Product View]
+		sortByColumn: 'Sort Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Sort Order'
+		isHidden
+		formatString: 0
+		lineageTag: 5cfe48fb-5473-5a28-810b-749ba9a6a960
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Sort Order]
+
+		annotation SummarizationSetBy = User
+
+	partition 'Product View' = calculated
+		mode: import
+		source = DATATABLE ( "Product View", STRING, "Sort Order", INTEGER, { { "All products", 1 }, { "Top 5", 2 } } )
+

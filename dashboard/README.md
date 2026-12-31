@@ -5,7 +5,7 @@ Dự án Power BI ở định dạng PBIP. Mô hình và báo cáo được lưu
 | Thành phần | Nội dung |
 | --- | --- |
 | `FMCG_Sales_Performance.pbip` | Tệp để mở dự án |
-| `FMCG_Sales_Performance.SemanticModel/` | Tham số kết nối, sáu bảng và năm quan hệ, viết bằng TMDL |
+| `FMCG_Sales_Performance.SemanticModel/` | Tham số kết nối, sáu bảng dữ liệu, năm quan hệ, bảng phụ `Product View` và các measure, viết bằng TMDL |
 | `FMCG_Sales_Performance.Report/` | Các trang báo cáo |
 
 Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model.md). Kết quả đối chiếu với SQL nằm trong [data_validation.md](../docs/data_validation.md), phần Day 4.

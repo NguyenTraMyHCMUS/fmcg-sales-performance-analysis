@@ -649,3 +649,46 @@ Ba điểm dưới đây được ghi khi chưa có trang báo cáo. Kết quả
 
 - Biểu đồ được so qua chiều cao của các điểm, sai lệch tối đa 0,05 pixel. Giá trị chính xác của 48 điểm đã được đối chiếu ở phần DAX Measures.
 - Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.
+
+## Day 5 – DAX Measures
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** 28 measure mới cho trang Product Performance và Target Performance, và bảng phụ `Product View`. Giải thích nằm trong [dax_measures.md](dax_measures.md), mục 5.
+
+### Kết luận
+
+- Cả 11.789 phép so sánh đều khớp với [analysis_results.md](analysis_results.md), với kết quả tính lại từ các dòng bán hàng trong SQL, hoặc với quy tắc trong [kpi_definitions.md](kpi_definitions.md).
+- Phần Must được làm và đối chiếu xong trước, sau đó mới thêm Q7 và Q11. Q8 dùng lại measure có sẵn.
+- 1.181 phép so sánh của Day 4 được chạy lại trên mô hình mới và vẫn khớp.
+- Đây là kiểm chứng ở tầng measure. Nút Top 5, bấm chéo và slicer Division trên trang thật được nghiệm thu ở bước 5.2 và 5.3.
+
+### Kết quả theo nhóm
+
+| Nhóm kiểm tra | Phạm vi | Số phép so sánh | Kết quả |
+| --- | --- | ---: | --- |
+| Đối chiếu với analysis_results.md | Q5–Q11, gồm Q11 khi có bộ lọc từ bên ngoài | 429 | Khớp |
+| Q5, Q6 tính lại từ SQL | 18 tổ hợp Country, Region, Division × 6 lựa chọn năm: từng năm, 2023 và 2024, không chọn năm | 8.520 | Khớp |
+| Q7 tính lại từ SQL | 18 tổ hợp × 7 lựa chọn năm. Để trống ở năm 2021, khi chọn nhiều năm hoặc không chọn năm | 753 | Khớp |
+| Q8 tính lại từ SQL | 18 tổ hợp × 2024, 2023 và không chọn năm | 486 | Khớp |
+| B13 | Bật Top 5, bấm vào từng nhà máy, bấm vào sản phẩm: mẫu số, thứ hạng và biên chung không đổi | 844 | Khớp |
+| B11 | Year, Country, Region, tháng, Division hoặc sản phẩm được chọn từ nơi khác | 678 | Khớp |
+| Cấp không được phép | Chỉ tiêu để trống ở cả 23 cột của DimDate, DimGeography và DimProduct | 77 | Khớp |
+| Share of Division % theo nhà máy | Để trống khi nhà máy có sản phẩm của nhiều Division | 2 | Khớp |
+
+### Bài thử có bắt được lỗi không?
+
+Mười bản sai được đưa tạm vào truy vấn, không sửa tệp mô hình. Bài thử phát hiện cả mười.
+
+| Lỗi giả lập | Phát hiện ở |
+| --- | --- |
+| Mẫu số giữ sản phẩm đang được bấm hoặc Top 5 | B13 |
+| Thứ hạng không có quy tắc phụ khi bằng nhau | Q5 |
+| Gỡ bộ lọc trên cả bảng DimProduct, làm mất Division đang chọn | Q5, Q6 |
+| Lấy trung bình mức hoàn thành của ba Division | Q9 |
+| Không kiểm tra cấp của chỉ tiêu | Q10, xuất hiện sản phẩm không thuộc Division |
+| Share of Division % chia cho doanh số toàn công ty | Q10 |
+| Thẻ toàn công ty đổi theo slicer Division | B11 |
+| Doanh số một sản phẩm bị so với chỉ tiêu cả Division | B11 |
+| Margin Mix Effect không kiểm tra kỳ so sánh | Q7 |
+| Doanh số từng tháng thay cho lũy kế | Q11 |
+
+Lần thử đầu, bốn lỗi nằm ở measure phụ không bị phát hiện. Nguyên nhân là `DEFINE MEASURE` chỉ thay measure được gọi trực tiếp trong truy vấn, còn các measure khác của mô hình vẫn dùng bản gốc. Sau khi định nghĩa tạm cả những measure phụ thuộc, cả bốn lỗi đều bị phát hiện.

@@ -19,4 +19,5 @@ ref table DimProduct
 ref table FactSales
 ref table FactTarget
 ref table _Measures
+ref table 'Product View'
 
