@@ -185,7 +185,7 @@ Danh mục luôn có đủ 15 sản phẩm, kể cả khi một sản phẩm kh�
 | **Công thức** | Đếm phân biệt Inferred Order Key | `Total Sales / Estimated Orders` | Như M5, áp dụng cho O1 và O2 |
 | **Nguồn** | `Order ID` bỏ phần `-<Product ID>` ở cuối (D3) | M1, O1 | O1, O2, `Order Date` |
 | **Cấp tổng hợp** | Mọi cấp, nhưng luôn đếm lại ở từng cấp | Mọi cấp, tính lại từ hai tổng | Năm hoặc quý |
-| **Thiếu hoặc mẫu số 0** | Bằng 0 khi không phát sinh giao dịch | Để trống khi O1 bằng 0 hoặc trống | Như M5 |
+| **Thiếu hoặc mẫu số 0** | Bằng 0 khi không phát sinh giao dịch | Để trống khi O1 bằng 0 hoặc trống | Như M5. Riêng YoY của O2 để trống khi kỳ này không có đơn, vì O2 không xác định |
 
 **Tính không cộng dồn.** Một đơn chứa nhiều sản phẩm được đếm ở từng sản phẩm và từng Division có mặt trong đơn.
 
@@ -204,7 +204,7 @@ Danh mục luôn có đủ 15 sản phẩm, kể cả khi một sản phẩm kh�
 
 - **Ý nghĩa:** mỗi sản phẩm làm biên chung tăng hoặc giảm bao nhiêu điểm phần trăm so với năm trước.
 - **Công thức cho từng sản phẩm:** `(Sales Share năm nay − Sales Share năm trước) × (biên của sản phẩm − biên chung năm trước)`.
-- **Nguồn:** M4, M8 và `Order Date`. **Cấp tổng hợp:** sản phẩm, theo năm. Tổng các sản phẩm bằng thay đổi của biên chung.
+- **Nguồn:** M4, M8 và `Order Date`. **Cấp tổng hợp:** sản phẩm, theo năm. Tổng các sản phẩm bằng thay đổi của biên chung, nên dòng tổng chỉ hiển thị khi có đủ sản phẩm của phạm vi đang chọn. Khi bật Top 5 hoặc bấm vào nhà máy, dòng tổng để trống.
 - **Kiểm tra:** từ 2023 sang 2024, biên chung thay đổi −0,1390 điểm phần trăm và tổng ảnh hưởng của 15 sản phẩm cũng bằng −0,1390.
 - **Ngữ cảnh bộ lọc:** theo Year, Country, Region và Division. Tỷ trọng và biên chung dùng phạm vi chuẩn ở mục 3.3. Chỉ hiển thị khi đúng một năm được chọn.
 - **Thiếu hoặc mẫu số 0:** sản phẩm không bán trong một năm có tỷ trọng 0 ở năm đó, và biên của sản phẩm lấy từ năm có bán. Sản phẩm không bán ở cả hai năm có ảnh hưởng bằng 0. Để trống khi không có năm trước.

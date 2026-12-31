@@ -24,10 +24,10 @@ Tài liệu giải thích các measure của ba trang báo cáo. Định nghĩa 
 | 4 Sample size | Sales Lines | S1 | Số dòng của FactSales |
 | 4 Sample size | Sample Note | S1, B3 | “No sales in period” khi không có dòng nào, “Small sample” khi dưới 30 dòng |
 | 4 Sample size | YoY Sample Note | S1, B3 | “Small sample” khi kỳ này hoặc kỳ trước có dưới 30 dòng |
-| 4 Sample size | Sample Warning | S1, B3 | Ghép hai ghi chú trên để hiển thị trên trang. Thêm “Small prior-year sample” khi chỉ năm trước có dưới 30 dòng |
+| 4 Sample size | Sample Warning | S1, B3 | Ghép hai ghi chú trên để hiển thị trên trang. Thêm “Small prior year” khi chỉ năm trước có dưới 30 dòng |
 | 5 Orders (estimated) | Estimated Orders | O1 | Đếm phân biệt `Inferred Order Key` |
 | 5 Orders (estimated) | Estimated AOV | O2 | Total Sales chia Estimated Orders |
-| 5 Orders (estimated) | YoY Estimated Orders Growth %, YoY Estimated AOV Growth % | O3 | Như M5 |
+| 5 Orders (estimated) | YoY Estimated Orders Growth %, YoY Estimated AOV Growth % | O3 | Như M5. Riêng AOV để trống khi kỳ này không có đơn hàng |
 | Helpers (ẩn) | Valid Scope | – | Còn ít nhất một ngày và một sản phẩm trong phạm vi lọc hay không |
 | Helpers (ẩn) | Scope Sales | B13 | Mẫu số của Sales Share % |
 
@@ -79,7 +79,9 @@ RETURN
 | Năm 2021 | Trống, vì không có dữ liệu năm 2020 |
 | Chọn nhiều năm hoặc không chọn năm | Trống, vì không có một “năm trước” duy nhất |
 | Kỳ trước bằng 0, ví dụ Nerds năm 2024 | Trống |
-| Kỳ này bằng 0, kỳ trước có doanh số, ví dụ Fun Dip năm 2024 | −100%, kèm “Small sample” |
+| Kỳ này bằng 0, kỳ trước có doanh số, ví dụ Fun Dip năm 2024 | −100%, kèm “Small sample”. Riêng YoY Estimated AOV Growth % để trống |
+
+**Vì sao AOV khác doanh số:** không có đơn hàng thì doanh số là 0, nên −100% là đúng. AOV khi đó là 0 chia 0, tức là không xác định. DAX coi BLANK là 0 trong phép trừ, nên nếu không kiểm tra riêng, công thức sẽ báo AOV giảm 100%.
 
 ### 3.4 Tỷ trọng và mẫu số
 
@@ -131,6 +133,7 @@ Hai cách viết gần giống nhưng sai, đã được thử trên mô hình:
 | 6 Margin analysis | Overall Margin % | Q6 | Biên chung của phạm vi chuẩn |
 | 6 Margin analysis | Margin vs Overall (pp) | Q6 | Biên của sản phẩm trừ biên chung, theo điểm phần trăm |
 | 6 Margin analysis | Margin Mix Effect (pp) | O4 | Ảnh hưởng của thay đổi cơ cấu sản phẩm đến biên chung |
+| 6 Margin analysis | Margin Label | M4, B14 | Biên dưới dạng chữ, hiện “–” khi sản phẩm không có doanh số. Chỉ dùng để hiển thị trong bảng |
 | 7 Target 2024 | Actual Sales 2024 | M11 | Doanh số cả năm 2024, gồm Hoa Kỳ và Canada |
 | 7 Target 2024 | Sales Target 2024, Target Variance, Target Achievement %, Target Status | M12–M14, B5 | Chỉ có ở cấp Division hoặc toàn công ty |
 | 7 Target 2024 | Bốn measure bắt đầu bằng Company | B11 | Giống M11–M14, nhưng luôn là toàn công ty |
@@ -162,7 +165,8 @@ VAR Products =
 - **Context transition:** `[Total Sales]` nằm trong `ADDCOLUMNS` được tính riêng cho từng sản phẩm, vì gọi một measure sẽ biến dòng đang duyệt thành bộ lọc.
 - **Thứ hạng** là số sản phẩm có doanh số lớn hơn, cộng các sản phẩm bằng doanh số có `Product ID` nhỏ hơn hoặc bằng. Năm 2024, Everlasting Gobstopper và SweeTARTS cùng bán 30,00. Nếu không có quy tắc phụ, cả hai cùng hạng 10 và tỷ trọng lũy kế bị sai.
 - **Không dùng `RANKX`** vì thứ hạng bằng nhau vẫn cần xử lý thêm, và Cumulative Sales Share % cần cùng một điều kiện để cộng dồn.
-- Sản phẩm không có doanh số và dòng tổng không có thứ hạng.
+- Sản phẩm không có doanh số không có thứ hạng.
+- **Dòng tổng luôn để trống**, kể cả khi bảng chỉ còn một sản phẩm. `SELECTEDVALUE` vẫn trả về sản phẩm đó ở dòng tổng, nên hai measure dùng thêm `ISINSCOPE` để kiểm tra đang ở dòng sản phẩm hay không.
 
 **Nút All products / Top 5** đọc lựa chọn từ bảng `Product View` qua `SELECTEDVALUE`. Bảng này không nối với bảng nào, nên việc chọn không lọc dữ liệu. Biểu đồ dùng `Show Product = 1` làm bộ lọc để quyết định dòng nào được hiện.
 
@@ -179,6 +183,7 @@ VAR Products =
 
 - **Cách đọc:** sản phẩm có biên thấp mà tăng tỷ trọng sẽ kéo biên chung xuống. Lickable Wallpaper có biên 50%, tỷ trọng tăng từ 5,53% lên 6,22%, nên làm biên chung giảm 0,11 điểm phần trăm.
 - **Dòng tổng** dùng `SUMX` cộng từng sản phẩm, và bằng đúng thay đổi của biên chung: −0,1390 trong năm 2024.
+- **Dòng tổng chỉ hiện khi có đủ sản phẩm của phạm vi đang chọn.** Khi bật Top 5 hoặc bấm vào một nhà máy, tổng của nhóm còn lại không phải là biến động của biên chung, nên ô tổng để trống. Ví dụ, các sản phẩm của Secret Factory cộng lại là −0,16, trong khi biên chung chỉ giảm 0,14. Từng dòng sản phẩm vẫn giữ giá trị.
 - **Phạm vi được tính trước bằng `VAR`, bên ngoài `SUMX`.** `ALLSELECTED` khó đoán khi nằm trong vòng lặp, nên không gọi ở đó.
 - **Sản phẩm chỉ bán ở một trong hai năm** lấy biên của năm có bán, qua `COALESCE`. Vì vậy Fun Dip năm 2024 vẫn có ảnh hưởng 0,0085.
 - **Để trống** khi không chọn đúng một năm, khi là năm 2021, hoặc khi phạm vi đang chọn không có doanh số ở một trong hai kỳ.
@@ -210,6 +215,6 @@ VAR Products =
 
 - Ba measure `Product Rank`, `Cumulative Sales Share %` và `Top 5 Sales Share %` đều dựng lại bảng tạm ở mục 5.2. Với 15 sản phẩm, truy vấn của cả bảng sản phẩm mất khoảng 0,15 giây trên máy phát triển, nên ưu tiên dễ đọc hơn tối ưu.
 - Margin Mix Effect chỉ đúng khi biên của từng sản phẩm không đổi giữa hai năm, như trong dữ liệu hiện tại.
-- Biên và AOV không tính được sẽ trả về trống. Ký hiệu “–” theo B14 được đặt trong định dạng của thẻ KPI (Show blank as), nên measure vẫn trả về số hoặc trống, không trả về chữ. Bảng không có tùy chọn này, nên ô không tính được trong bảng để trống.
+- Biên và AOV không tính được sẽ trả về trống. Trên thẻ KPI, ký hiệu “–” theo B14 được đặt trong định dạng (Show blank as), nên measure vẫn trả về số hoặc trống. Bảng không có tùy chọn này, nên cột Margin của bảng sản phẩm dùng `Margin Label`. Measure này trả về chữ, không dùng để tính tiếp hoặc sắp xếp. Các ô không tính được khác trong bảng để trống.
 - `YoY Sample Note` dựa trên số dòng bán hàng, dùng chung cho mọi chỉ số tăng trưởng.
 - Estimated Orders dùng khóa suy luận (A6).

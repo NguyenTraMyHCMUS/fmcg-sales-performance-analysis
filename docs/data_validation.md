@@ -692,3 +692,54 @@ Mười bản sai được đưa tạm vào truy vấn, không sửa tệp mô h
 | Doanh số từng tháng thay cho lũy kế | Q11 |
 
 Lần thử đầu, bốn lỗi nằm ở measure phụ không bị phát hiện. Nguyên nhân là `DEFINE MEASURE` chỉ thay measure được gọi trực tiếp trong truy vấn, còn các measure khác của mô hình vẫn dùng bản gốc. Sau khi định nghĩa tạm cả những measure phụ thuộc, cả bốn lỗi đều bị phát hiện.
+
+## Day 5 – Trang Product Performance
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** trang Product Performance mở trong Power BI Desktop, và chạy lại toàn bộ bài thử của Sales Overview vì hai trang dùng chung slicer. Bài thử bấm slicer, nút, bảng và biểu đồ, đọc số đang hiển thị rồi so với SQL trên schema `mart` trong cùng điều kiện lọc.
+
+### Kết luận
+
+- Cả 2.266 phép kiểm tra trên trang Product Performance và 621 phép kiểm tra trên Sales Overview đều khớp ở lần chạy cuối.
+- B13 đạt: Top 5, bấm vào nhà máy hoặc bấm vào sản phẩm không làm đổi mẫu số tỷ trọng, thứ hạng và biên chung. Tiêu chí nghiệm thu số 8 đạt: năm sản phẩm cộng lại 92,36%, biên chung vẫn là 65,90%.
+- B14 đạt: Fun Dip năm 2024 hiện doanh số 0,00, biên “–” và “No sales in period”.
+- Bốn slicer đồng bộ theo cả hai chiều giữa hai trang.
+
+### Kiểm tra measure trước khi dựng trang
+
+Bản đã commit ở bước 5.1 được chạy lại và khớp cả 11.789 phép so sánh, cùng 1.181 phép so sánh của Day 4. Tuy vậy, ba trường hợp nằm ngoài bài thử cũ cho kết quả dễ gây hiểu nhầm và đã được sửa.
+
+| Trường hợp | Trước khi sửa | Sau khi sửa |
+| --- | --- | --- |
+| Dòng tổng khi bảng chỉ còn một sản phẩm (Lickable Wallpaper) | Product Rank là 6, Cumulative Sales Share % là 98,58% | Để trống |
+| Dòng tổng của Margin Mix Effect khi chọn Secret Factory | −0,16, trong khi biên chung giảm 0,14 | Để trống, trừ khi có đủ sản phẩm của phạm vi đang chọn |
+| YoY Estimated AOV Growth % khi kỳ này không có đơn hàng | −100% | Để trống, vì AOV không xác định |
+
+Sau khi sửa, các bài thử được bổ sung ba trường hợp này và chạy lại trên mô hình mới: 12.149 phép so sánh của Day 5, 1.181 của Day 4 và 300 của Sample Warning đều khớp.
+
+### Các tình huống đã thử
+
+| Tình huống | Kỳ vọng | Kết quả |
+| --- | --- | --- |
+| Mặc định, năm 2024 | 15 sản phẩm, tổng 46.968,11, Mix Effect −0,14 | Khớp |
+| Top 5 | Năm sản phẩm, tổng 43.379,96 và 92,36%, thẻ không đổi, tổng Mix Effect trống | Khớp |
+| Top 5 với Pacific, với Sugar | Xếp hạng lại trong phạm vi đang chọn | Khớp |
+| Sugar | Fun Dip vẫn có trong bảng | Khớp |
+| Sugar và Secret Factory | Còn một sản phẩm, thứ hạng và lũy kế ở dòng tổng để trống | Khớp |
+| Bấm tên từng nhà máy trong năm nhà máy | Chỉ hai bảng sản phẩm được lọc | Khớp |
+| Top 5 và Lot's O' Nuts | Sản phẩm vừa thuộc Top 5 vừa thuộc nhà máy | Khớp |
+| Bấm vào một sản phẩm | Không có gì thay đổi | Khớp |
+| 2023, 2021, không chọn năm | Tính lại theo năm. Không có mức tăng và Mix Effect khi không có năm so sánh | Khớp |
+| Đổi slicer ở trang này rồi mở Sales Overview, và ngược lại | Hai trang có cùng lựa chọn | Khớp |
+
+### Lỗi phát hiện khi thử và cách xử lý
+
+| Lỗi | Ảnh hưởng | Xử lý |
+| --- | --- | --- |
+| Cột của Sugar Shack rộng chưa tới 1 pixel | Bấm vào cột không lọc được | Ghi chú trên trang hướng dẫn bấm vào tên nhà máy. Cả năm tên đều đã thử |
+| Mix Effect rất nhỏ hiện là “-0.00” | Người xem tưởng có ảnh hưởng âm | Định dạng động, hiện “0.00” |
+| “No sales in period” bị cắt trong bảng | Không đọc được cảnh báo | Chia lại độ rộng cột |
+
+### Giới hạn
+
+- Khi máy thiếu bộ nhớ, bảng cần tới khoảng 4 giây để lọc xong. Một lần thử đã báo sai vì đọc số quá sớm. Bài thử được sửa để chờ trang ổn định rồi chạy lại từ đầu.
+- Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.

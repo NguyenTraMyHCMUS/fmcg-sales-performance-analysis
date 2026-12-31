@@ -137,12 +137,12 @@ table _Measures
 		displayFolder: 5 Orders (estimated)
 		lineageTag: cbee7617-0031-5c75-8caf-83a244e0b6cf
 
-	/// O3. Same rules as YoY Sales Growth %.
+	/// O3. Same rules as YoY Sales Growth %, but blank instead of -100% when the current period has no orders, because its AOV is undefined.
 	measure 'YoY Estimated AOV Growth %' =
 			VAR CurrentValue = [Estimated AOV]
 			RETURN
 			    IF (
-			        HASONEVALUE ( DimDate[Year] ),
+			        HASONEVALUE ( DimDate[Year] ) && NOT ISBLANK ( CurrentValue ),
 			        VAR PriorValue =
 			            CALCULATE ( [Estimated AOV], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
 			        RETURN
@@ -183,7 +183,7 @@ table _Measures
 	measure 'Sample Warning' =
 			COALESCE (
 			    [Sample Note],
-			    IF ( NOT ISBLANK ( [YoY Sample Note] ), "Small prior-year sample" )
+			    IF ( NOT ISBLANK ( [YoY Sample Note] ), "Small prior year" )
 			)
 		displayFolder: 4 Sample size
 		lineageTag: bc54e0f4-ee42-57a1-b27e-934da8632aa6
@@ -196,6 +196,10 @@ table _Measures
 
 	/// Rank of one product by Total Sales among every product in the selected scope. Ties are ordered by Product ID. Blank for a product without sales, and on total rows.
 	measure 'Product Rank' =
+			VAR IsProductRow =
+			    ISINSCOPE ( DimProduct[Product ID] )
+			        || ISINSCOPE ( DimProduct[Product Name] )
+			        || ISINSCOPE ( DimProduct[Product Display Name] )
 			VAR CurrentProduct = SELECTEDVALUE ( DimProduct[Product ID] )
 			VAR Products =
 			        CALCULATETABLE (
@@ -216,7 +220,7 @@ table _Measures
 			    MAXX ( FILTER ( Products, DimProduct[Product ID] = CurrentProduct ), [@Sales] )
 			RETURN
 			    IF (
-			        CurrentSales > 0,
+			        IsProductRow && CurrentSales > 0,
 			        COUNTROWS (
 			            FILTER (
 			                Products,
@@ -231,6 +235,10 @@ table _Measures
 
 	/// M10. Share of this product plus every product ranked above it. Top N only changes how many rows are shown. Blank for a product without sales, and on total rows.
 	measure 'Cumulative Sales Share %' =
+			VAR IsProductRow =
+			    ISINSCOPE ( DimProduct[Product ID] )
+			        || ISINSCOPE ( DimProduct[Product Name] )
+			        || ISINSCOPE ( DimProduct[Product Display Name] )
 			VAR CurrentProduct = SELECTEDVALUE ( DimProduct[Product ID] )
 			VAR Products =
 			        CALCULATETABLE (
@@ -259,7 +267,7 @@ table _Measures
 			        [@Sales]
 			    )
 			RETURN
-			    IF ( CurrentSales > 0, DIVIDE ( RankedSales, [Scope Sales] ) )
+			    IF ( IsProductRow && CurrentSales > 0, DIVIDE ( RankedSales, [Scope Sales] ) )
 		formatString: 0.00%;-0.00%;0.00%
 		displayFolder: 3 Share
 		lineageTag: b3d180cb-d770-5168-a7ba-4db05441c507
@@ -558,8 +566,30 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: 28e9ced5-1cfc-5921-9698-f71af2c16365
 
-	/// O4. Percentage points that the change in product mix adds to or takes from the overall margin, against the same period of the previous year. The total equals the change of the overall margin. Blank without exactly one year, or without sales in either period.
+	/// O4. Percentage points that the change in product mix adds to or takes from the overall margin, against the same period of the previous year. The total equals the change of the overall margin, so it is shown only when every product of the selected scope is included: blank for Top 5 or a clicked factory. Blank without exactly one year, or without sales in either period.
 	measure 'Margin Mix Effect (pp)' =
+			VAR IsProductRow =
+			    ISINSCOPE ( DimProduct[Product ID] )
+			        || ISINSCOPE ( DimProduct[Product Name] )
+			        || ISINSCOPE ( DimProduct[Product Display Name] )
+			VAR ScopeProducts =
+			    COUNTROWS (
+			        CALCULATETABLE (
+			            VALUES ( DimProduct[Product ID] ),
+			            REMOVEFILTERS (
+			                DimProduct[Product ID],
+			                DimProduct[Product Name],
+			                DimProduct[Product Display Name],
+			                DimProduct[Division],
+			                DimProduct[Factory],
+			                DimProduct[Unit Price],
+			                DimProduct[Unit Cost]
+			            ),
+			            ALLSELECTED ( DimDivision )
+			        )
+			    )
+			VAR HasEveryProduct =
+			    COUNTROWS ( VALUES ( DimProduct[Product ID] ) ) = ScopeProducts
 			VAR ScopeNow = [Scope Sales]
 			VAR ScopePrior =
 			    CALCULATE ( [Scope Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
@@ -567,7 +597,10 @@ table _Measures
 			    CALCULATE ( [Overall Margin %], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
 			RETURN
 			    IF (
-			        HASONEVALUE ( DimDate[Year] ) && ScopeNow > 0 && ScopePrior > 0,
+			        ( IsProductRow || HasEveryProduct )
+			            && HASONEVALUE ( DimDate[Year] )
+			            && ScopeNow > 0
+			            && ScopePrior > 0,
 			        SUMX (
 			            VALUES ( DimProduct[Product ID] ),
 			            VAR SalesNow = [Total Sales]
@@ -583,9 +616,10 @@ table _Measures
 			                    * ( ProductMargin - OverallPrior ) * 100
 			        )
 			    )
-		formatString: +0.00;-0.00;0.00
 		displayFolder: 6 Margin analysis
 		lineageTag: 2b27af99-6fa2-5813-8923-d42edfb997cc
+
+		formatStringDefinition = IF ( ABS ( SELECTEDMEASURE () ) < 0.005, "0.00;0.00", "+0.00;-0.00;0.00" )
 
 	/// O5. Sales from 1 January 2024 to the end of the month on the axis. A month without sales keeps the previous value. Only for the company or a Division.
 	measure 'Cumulative Sales 2024' =
@@ -663,6 +697,19 @@ table _Measures
 		isHidden
 		displayFolder: Helpers
 		lineageTag: f319123d-a664-5f1d-ad98-0eada80d77c5
+
+	/// Gross Profit Margin % as text for the product table, which cannot replace a blank by itself. Shows "–" when a product has no sales (decision B14). For display only.
+	measure 'Margin Label' =
+			IF (
+			    [Valid Scope],
+			    IF (
+			        ISBLANK ( [Gross Profit Margin %] ),
+			        "–",
+			        FORMAT ( [Gross Profit Margin %], "0.00%", "en-US" )
+			    )
+			)
+		displayFolder: 6 Margin analysis
+		lineageTag: 430dfe6b-880e-56f8-aaf6-d1a078bab12c
 
 	column Placeholder
 		isHidden

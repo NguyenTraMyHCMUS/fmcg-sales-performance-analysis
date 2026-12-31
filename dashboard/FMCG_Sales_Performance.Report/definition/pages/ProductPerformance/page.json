@@ -1,0 +1,295 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "ProductPerformance",
+  "displayName": "Product Performance",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "TableProducts",
+      "target": "ProductSlicerYear",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductSlicerCountry",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductSlicerRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductCardSales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductCardProfit",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductCardMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ProductCardTop5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "TableBelowMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProducts",
+      "target": "ChartFactory",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductSlicerYear",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductSlicerCountry",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductSlicerRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductCardSales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductCardProfit",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductCardMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ProductCardTop5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "TableProducts",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableBelowMargin",
+      "target": "ChartFactory",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductSlicerYear",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductSlicerCountry",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductSlicerRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductCardSales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductCardProfit",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductCardMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ProductCardTop5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "TableProducts",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartFactory",
+      "target": "TableBelowMargin",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductSlicerYear",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductSlicerCountry",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductSlicerRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductCardSales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductCardProfit",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductCardMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ProductCardTop5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "TableBelowMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ButtonProductView",
+      "target": "ChartFactory",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ProductSlicerYear",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ProductSlicerCountry",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ProductSlicerRegion",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ProductSlicerDivision",
+      "target": "ButtonProductView",
+      "type": "NoFilter"
+    }
+  ]
+}

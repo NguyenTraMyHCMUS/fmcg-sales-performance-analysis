@@ -8,7 +8,7 @@ Dự án Power BI ở định dạng PBIP. Mô hình và báo cáo được lưu
 | `FMCG_Sales_Performance.SemanticModel/` | Tham số kết nối, sáu bảng dữ liệu, năm quan hệ, bảng phụ `Product View` và các measure, viết bằng TMDL |
 | `FMCG_Sales_Performance.Report/` | Các trang báo cáo |
 
-Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model.md). Kết quả đối chiếu với SQL nằm trong [data_validation.md](../docs/data_validation.md), phần Day 4.
+Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model.md). Kết quả đối chiếu với SQL nằm trong [data_validation.md](../docs/data_validation.md), phần Day 4 và Day 5.
 
 ## Trang Sales Overview
 
@@ -25,6 +25,23 @@ Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model
 - Trang mở ở năm 2024. Bấm một năm khác để thay thế, giữ **Ctrl** để chọn nhiều năm.
 - Bấm vào biểu đồ tháng không lọc phần còn lại của trang. Nếu có, việc bấm vào một điểm của năm 2022 khi slicer đang ở 2024 sẽ làm các thẻ trống.
 - Không đặt bộ lọc Year ở cấp trang hoặc cấp báo cáo, vì biểu đồ tháng sẽ mất các năm còn lại.
+
+## Trang Product Performance
+
+![Product Performance, năm 2024](../images/product_performance.png)
+
+| Thành phần | Trả lời | Bộ lọc tác động |
+| --- | --- | --- |
+| Thẻ Total Sales, Gross Profit, Gross Profit Margin %, Top 5 Sales Share % | Tổng quan phạm vi đang chọn | Bốn slicer |
+| Sales by product | Q5, Q7 (cột Mix Effect) | Bốn slicer, nút All products / Top 5 và nhà máy được bấm |
+| Products below the overall margin | Q6 | Bốn slicer và nhà máy được bấm |
+| Sales by factory | Q8 | Bốn slicer |
+
+- Slicer Year, Country, Region và Division được đồng bộ với trang Sales Overview. Chọn ở trang này thì trang kia đổi theo.
+- Bấm vào **tên nhà máy** trên trục để lọc hai bảng sản phẩm. Cột của nhà máy lớn cũng bấm được, nhưng cột của Sugar Shack quá mảnh để bấm trúng. Các thẻ, mẫu số tỷ trọng, thứ hạng và biên chung giữ nguyên (B13).
+- Bấm vào một sản phẩm không lọc phần còn lại của trang.
+- Dòng Total cộng các sản phẩm đang hiện trong bảng. Khi bật Top 5, dòng này là tổng của năm sản phẩm, còn thẻ vẫn là toàn phạm vi.
+- Ô tổng của Mix Effect chỉ có giá trị khi bảng hiện đủ sản phẩm, vì chỉ khi đó tổng mới bằng biến động của biên chung.
 
 ## Cách mở
 
