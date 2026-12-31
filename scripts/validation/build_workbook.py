@@ -111,6 +111,11 @@ def source_sheet(wb, name, file):
     return s
 
 
+# Number of results the workbook must contain. Fixed on purpose: counting the rows that happen to be there
+# would hide a missing result. Change these only when the scope of the validation changes.
+EXPECTED_CHECKS = {"reconciliation": 576, "clean": 552, "mart": 408}
+
+
 # --------------------------------------------------------------------------- calculation sheets
 def build(sales_rows, product_rows, references, records):
     wb = Workbook()
@@ -550,14 +555,15 @@ def build(sales_rows, product_rows, references, records):
         w.put(r, c, f"=SUM({L(c)}6:{L(c)}{r - 1})", "#,##0", bold=True)
     r += 2
     w.section(r, "2. Sample records")
-    w.head(r + 1, ["Check", "Content", "Checks", "PASS", "FAIL"])
+    w.head(r + 1, ["Check", "Content", "Expected", "PASS", "FAIL", "Missing or error"])
     kc = lambda c: f"record_check!${c}$5:${c}${klast}"
     for i, (key, text, c) in enumerate((("clean", "CSV compared with the clean schema", "I"), ("mart", "CSV compared with the mart schema", "J"))):
         rr = r + 2 + i
         w.put(rr, 1, key, bold=True), w.put(rr, 2, f"{text}, {len(seen)} records")
-        w.put(rr, 3, f"=D{rr}+E{rr}", "#,##0")
+        w.put(rr, 3, EXPECTED_CHECKS[key], "#,##0")
         for cc, result in ((4, "PASS"), (5, "FAIL")):
             w.put(rr, cc, f'=COUNTIF({kc(c)},"{result}")', "#,##0")
+        w.put(rr, 6, f"=C{rr}-D{rr}-E{rr}", "#,##0")
     rec_a, rec_b = r + 2, r + 3
     r += 6
     w.section(r, "3. Checks on the workbook itself")
@@ -579,6 +585,11 @@ def build(sales_rows, product_rows, references, records):
         ("Comparisons that have no SQL value", 10, f"=COUNTIF({col('L')},\"Power BI only\")"),
         ("Formula errors in the calculation sheets", 0, "=" + "+".join(f"SUMPRODUCT(--ISERROR({s}))" for s in (
             f"calc_sales!A2:R{n}", "calc_overview!A1:N60", f"calc_products!A1:U{r1 + 8}", "calc_target!A1:G50", "calc_filters!A1:N20", "calc_sample!A1:C40"))),
+        ("KPI comparisons with a PASS or FAIL result", EXPECTED_CHECKS["reconciliation"], f"=D{tot}+E{tot}"),
+        ("Sample record checks with a PASS or FAIL result, clean", EXPECTED_CHECKS["clean"], f"=D{rec_a}+E{rec_a}"),
+        ("Sample record checks with a PASS or FAIL result, mart", EXPECTED_CHECKS["mart"], f"=D{rec_b}+E{rec_b}"),
+        ("Formula errors in reconciliation, record_check and this sheet", 0, None),  # filled below
+        ("Acceptance rows with a PASS, FAIL or PENDING result", None, None),  # filled below
     ]
     ia = r + 2
     for i, (text, expected, actual) in enumerate(integrity):
@@ -586,8 +597,6 @@ def build(sales_rows, product_rows, references, records):
         w.put(rr, 1, f"I{i + 1}", bold=True), w.put(rr, 2, text), w.put(rr, 3, expected, "#,##0"), w.put(rr, 4, actual, "#,##0.00" if "minus" in text else "#,##0")
         w.put(rr, 5, f'=IF(ISNUMBER(D{rr}),IF(D{rr}=C{rr},"PASS","FAIL"),"FAIL")', bold=True)
     ib = ia + len(integrity) - 1
-    overall = f'=IF(AND(E{tot}=0,D{tot}=C{tot},E{rec_a}=0,E{rec_b}=0,COUNTIF(E{ia}:E{ib},"PASS")={len(integrity)},COUNTIF(G{ib + 5}:G{ib + 40},"FAIL")=0),"PASS","FAIL")'
-    w.put(2, 2, overall, bold=True, size=12)
 
     r = ib + 3
     w.section(r, "4. Acceptance criteria (docs/business_requirements.md, section 8)")
@@ -606,7 +615,7 @@ def build(sales_rows, product_rows, references, records):
         ("3", "Estimated Orders, 2024", 1723, ("Q4", "Estimated Orders", "2024"), "", ""),
         ("4", "Doanh số thực tế 2024 của trang Target Performance", 46968.11, ("Q9", "Actual Sales 2024", "Company"), "", ""),
         ("4", "Tổng chỉ tiêu 2024", 45000, ("Q9", "Sales Target 2024", "Company"), "", ""),
-        ("5", "Mỗi nhận định nêu chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL", None, None, "PENDING", "Chờ Day 6.2 – Business Insights"),
+        ("5", "Mỗi nhận định nêu chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL", None, None, "DOC", "Sáu nhận định trong docs/business_insights.md, dẫn về sql/05_data_analysis.sql và sql/06_business_insights.sql"),
         ("6", "Giao diện tiếng Anh, giả định được ghi trên trang", None, None, "PAGE", "Kiểm tra trên trang, ghi trong docs/data_validation.md"),
         ("7", "Chọn Sugar: Target Achievement % của toàn công ty không đổi", 1.0437, ("Q9", "Target Achievement %", "Company"), "", "Số liệu ở đây, phản ứng khi bấm được thử trên trang"),
         ("7", "Tổng doanh số Sugar 2024", 117.40, ("Q9", "Actual Sales 2024", "Sugar"), "", ""),
@@ -629,9 +638,23 @@ def build(sales_rows, product_rows, references, records):
             eps = 0.00005001 if unit == "ratio" else 0.000001
             w.put(rr, 7, f'=IF(AND({passed},ABS(D{rr}-C{rr})<={eps}),"PASS","FAIL")', bold=True)
         else:
-            w.put(rr, 7, {"PAGE": "PASS (page test)", "PENDING": "PENDING 6.2"}[status], bold=True)
+            w.put(rr, 7, {"PAGE": "PASS (page test)", "DOC": "PASS (document)"}[status], bold=True)
         for c in range(1, 10):
             w.ws.cell(rr, c).border = LINE
+
+    last = acc + len(lines) - 1
+    results = f"G{acc}:G{last}"
+    # The last two integrity checks also cover this section, so they are written once its rows are known.
+    w.put(ib - 1, 4, "=" + "+".join(f"SUMPRODUCT(--ISERROR({s}))" for s in (
+        f"reconciliation!A{first}:M{qlast}", f"record_check!A5:J{klast}", f"C6:H{tot}", f"C{rec_a}:F{rec_b}", f"C{acc}:G{last}")), "#,##0")
+    w.put(ib, 3, len(lines), "#,##0")
+    w.put(ib, 4, f'=COUNTIF({results},"PASS*")+COUNTIF({results},"FAIL")+COUNTIF({results},"PENDING*")', "#,##0")
+    # Overall result: every expected result is there, none is FAIL, and anything Excel cannot evaluate counts as FAIL.
+    conditions = [f"C{tot}={EXPECTED_CHECKS['reconciliation']}", f"D{tot}={EXPECTED_CHECKS['reconciliation']}", f"E{tot}=0"]
+    for rr, key in ((rec_a, "clean"), (rec_b, "mart")):
+        conditions += [f"D{rr}={EXPECTED_CHECKS[key]}", f"E{rr}=0"]
+    conditions += [f'COUNTIF(E{ia}:E{ib},"PASS")={len(integrity)}', f'COUNTIF({results},"PASS*")+COUNTIF({results},"PENDING*")={len(lines)}']
+    w.put(2, 2, f'=IFERROR(IF(AND({",".join(conditions)}),"PASS","FAIL"),"FAIL")', bold=True, size=12)
 
     # ---- differences
     d = diff
@@ -721,6 +744,7 @@ def write_guide(s, checks, records):
         None,
         ("Tính độc lập", "Không sheet calc_* nào tham chiếu tới ref_*. Vì vậy, sửa số ở ref_* không làm đổi kết quả của Excel, chỉ làm đổi PASS/FAIL."),
         ("Ngưỡng chấp nhận", "Số dòng, số lượng, số đơn, thứ hạng và trạng thái: khớp tuyệt đối. Số tiền: 0,01. Tỷ lệ: 0,01 điểm phần trăm."),
+        ("Overall result", f"Ô B2 của summary chỉ báo PASS khi có đủ {EXPECTED_CHECKS['reconciliation']} phép đối chiếu KPI, {EXPECTED_CHECKS['clean']} phép với clean và {EXPECTED_CHECKS['mart']} phép với mart, không có FAIL và không có lỗi công thức. Kết quả bị xóa hoặc bị lỗi cũng làm ô này báo FAIL."),
         ("PASS nghĩa là gì", "Chênh lệch nằm trong ngưỡng, không phải hai số giống hệt. Script SQL in AOV và tỷ lệ với 2 chữ số thập phân, nên vẫn có chênh lệch do làm tròn. Độ lệch lớn nhất nằm ở cuối sheet differences."),
         ("Đơn vị", "Nguồn không ghi loại tiền, nên workbook không dùng ký hiệu tiền tệ."),
         ("Quy ước màu của tab", "Xanh lá: kết quả. Xanh dương: tính toán. Xám: dữ liệu nguồn. Vàng: số tham chiếu từ SQL và Power BI."),

@@ -804,7 +804,7 @@ Trên một bản sao của báo cáo, toàn bộ thiết lập chặn tương t
 - Trong 576 phép, 524 phép so được với cả SQL và Power BI, 42 phép chỉ với SQL và 10 phép chỉ với Power BI.
 - 24 bản ghi mẫu có 960 phép so sánh từng trường, gồm 552 với `clean` và 408 với `mart`: 0 phép kiểm tra FAIL.
 - Ba trang báo cáo được mở lại từ bản đã lưu và thử lại. Trong 5.770 phép kiểm tra trên trang và 13.995 phép ở tầng measure có 0 phép kiểm tra FAIL.
-- Tám trong chín tiêu chí nghiệm thu đạt. Tiêu chí số 5 chờ Day 6.2.
+- Cả chín tiêu chí nghiệm thu đạt. Tiêu chí số 5 được kiểm tra ở Day 6.2.
 - Ngoài chênh lệch do làm tròn, không phát hiện khác biệt nào chưa được ghi nhận. Các khác biệt giữa nguồn và mô hình đều là quyết định đã ghi từ trước.
 
 ### Excel tính độc lập như thế nào?
@@ -900,7 +900,7 @@ Mẫu được chọn theo quy tắc cố định, không chọn bằng tay. Exc
 | 2 | Tổng toàn bộ dữ liệu khớp SQL | Đạt | 141.783,63, 38.654 và 93.442,80 ở cả ba công cụ |
 | 3 | Estimated Orders | Đạt | 5.111 toàn bộ dữ liệu, 1.723 trong năm 2024 |
 | 4 | Thực tế và chỉ tiêu 2024 | Đạt | 46.968,11 và 45.000 |
-| 5 | Nhận định nêu đủ chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL | **Chờ 6.2** | |
+| 5 | Nhận định nêu đủ chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL | Đạt | Sáu nhận định trong [business_insights.md](business_insights.md), kiểm tra ở phần Day 6.2 bên dưới |
 | 6 | Giao diện tiếng Anh, giả định ghi trên trang | Đạt | Đã xem lại cả ba trang |
 | 7 | Chọn Sugar trên trang Target Performance | Đạt | KPI công ty và ba Division không đổi. Sáu sản phẩm, tổng 117,40, Fun Dip bằng 0. Đã thử bằng slicer và bằng biểu đồ |
 | 8 | Bật Top 5 ở năm 2024 | Đạt | 92,36% và biên chung 65,90% |
@@ -920,7 +920,34 @@ Bản sao của báo cáo đã lưu được mở trong Power BI Desktop. Bài t
 
 ### Workbook có bắt được lỗi không?
 
-Mỗi lỗi được tạo trên một bản sao tạm. Kết quả chung chuyển sang FAIL ở cả bảy trường hợp, và trở lại PASS khi hoàn tác.
+`Overall result` trong sheet `summary` chỉ báo PASS khi thỏa cả bốn điều kiện:
+
+- Đủ 576 phép đối chiếu KPI, 552 phép với `clean` và 408 phép với `mart`. Ba con số này được đặt cố định trong script tạo workbook.
+- Không có kết quả FAIL.
+- Cả 20 phép tự kiểm tra đạt. Trong đó có phép đếm lỗi công thức ở sheet tính toán, `reconciliation`, `record_check` và `summary`.
+- Đủ 16 dòng kết quả của chín tiêu chí nghiệm thu.
+
+**Lỗ hổng của bản đầu.** Bản đầu lấy số phép của `clean` và `mart` bằng PASS cộng FAIL. Khi một kết quả bị xóa, tổng số phép giảm theo và `Overall result` vẫn báo PASS. Vì vậy, số phép kỳ vọng phải là số cố định, không được đếm từ chính bảng đang kiểm tra.
+
+Mỗi lỗi được tạo trên một bản sao tạm. `Overall result` chuyển sang FAIL ở cả 22 trường hợp, và trở lại PASS khi hoàn tác.
+
+**Thiếu kết quả hoặc lỗi công thức**
+
+| Lỗi cố ý | Nơi báo lỗi |
+| --- | --- |
+| Xóa một kết quả `clean` của bản ghi mẫu | Số phép với `clean` còn 551/552 |
+| Xóa một kết quả `mart` của bản ghi mẫu | Số phép với `mart` còn 407/408 |
+| Xóa cả một dòng của `record_check` | Số phép với `clean` và `mart` |
+| Kết quả `clean` hoặc `mart` bị lỗi `#N/A`, `#DIV/0!` (hai trường hợp) | Số phép và số lỗi công thức |
+| Thay một kết quả bằng chữ "n/a" | Số phép với `clean` |
+| Giá trị kỳ vọng của `clean` bị lỗi | Kết quả FAIL ở bản ghi mẫu và số lỗi công thức |
+| Xóa một kết quả, hoặc cả một dòng của `reconciliation` (hai trường hợp) | Số phép đối chiếu KPI |
+| Kết quả, hoặc số Excel của `reconciliation` bị lỗi (hai trường hợp) | Số phép và số lỗi công thức |
+| Xóa một phép tự kiểm tra | Số phép tự kiểm tra |
+| Kết quả của một tiêu chí nghiệm thu bị xóa hoặc bị lỗi (hai trường hợp) | Số dòng tiêu chí |
+| Ô đếm số PASS bị lỗi | Số phép và số lỗi công thức |
+
+**Sai số liệu**
 
 | Lỗi cố ý | Nơi báo lỗi |
 | --- | --- |
@@ -935,6 +962,48 @@ Mỗi lỗi được tạo trên một bản sao tạm. Kết quả chung chuy�
 ### Lỗi phát hiện khi thử và cách xử lý
 
 Hai bài thử của trang Product Performance dừng ở lần chạy đầu, vì chúng bắt đầu khi báo cáo đang ở trang Target Performance. Đây là lỗi thứ tự chạy của bài thử, không phải lỗi của báo cáo. Khi bắt đầu ở đúng trang, 2.398 phép có 0 phép kiểm tra FAIL.
+
+### Day 6.2 – Kiểm chứng số trong nhận định kinh doanh
+
+- Số gốc trong [business_insights.md](business_insights.md) lấy từ lần chạy mới của [05_data_analysis.sql](../sql/05_data_analysis.sql). Trong 75 số lẻ của Q1–Q11 được dẫn, 71 số nằm trong 576 phép đối chiếu ở trên. Bốn số còn lại được tính lại từ CSV và khớp với SQL: tăng trưởng tháng 5 (−3,70%) và tháng 7 (−2,44%) năm 2024, tỷ trọng 2023 của Lickable Wallpaper (5,53%), và tỷ trọng lợi nhuận gộp 2024 của Chocolate (94,55%).
+- Số suy ra, như phần tăng do số đơn hoặc khoảng cách lợi nhuận, lấy từ [06_business_insights.sql](../sql/06_business_insights.sql). Script tính theo hai kịch bản: giữ và bỏ 313 dòng nghi trùng.
+- [verify_insights.py](../scripts/validation/verify_insights.py) kiểm tra lại hai phần trên. Script tính số từ CSV gốc, không dùng SQL, rồi so với kết quả của `06`.
+
+| Phép kiểm tra | Số phép | FAIL |
+| --- | ---: | ---: |
+| Số của I1–I6, và số cùng kết quả của bảng S, so với số tính từ CSV | 378 | 0 |
+| Số tiền và tỷ lệ trong tài liệu, so với kết quả của truy vấn được dẫn | 155 | 0 |
+
+Trong 155 số của tài liệu, năm số không được in sẵn và được script tính riêng: tổng 10.194 dòng, mức làm tròn 2,5 lần, 7,64%, 102,13% và 831,21. Số đếm nhỏ như 39 dòng hoặc 4/4 năm không nằm trong phép kiểm tra này và đã được đọc lại bằng mắt.
+
+Chạy lại từ thư mục gốc của dự án:
+
+```
+python scripts/validation/verify_insights.py --server <tên máy chủ>
+```
+
+**Độ nhạy.** Bảng S của script `06` xét 22 kết luận khi giữ và khi bỏ 313 dòng nghi trùng. Cả 22 kết luận giữ nguyên. Script `06` dừng và báo lỗi nếu một kết luận không đúng trên đủ 10.194 dòng.
+
+| Nhận định | Mã | Kết luận được xét |
+| ---: | --- | --- |
+| 1 | S1.1–S1.2 | Hướng của phần số đơn và phần giá trị mỗi đơn, năm 2022 gần như đứng yên |
+| 2 | S2.1–S2.4 | Tháng cao và thấp điểm, tỷ lệ cao điểm, tháng 10 |
+| 3 | S3.1–S3.6 | Thứ hạng khu vực, khoảng cách của Interior và Gulf, tỷ trọng Gulf, thay đổi trong năm |
+| 4 | S4.1–S4.3 | Mức tập trung vào Chocolate, tỷ trọng lớn nhất của một sản phẩm |
+| 5 | S5.1–S5.3 | Khoảng cách lợi nhuận giả định, Mix Effect, giá trị của một điểm phần trăm biên |
+| 6 | S6.1–S6.4 | Toàn công ty đạt chỉ tiêu, chỉ tiêu Chocolate và Sugar so với doanh số, tháng chạm mốc |
+
+**Lỗi phát hiện khi rà soát.** Bản đầu của bảng S in Mix Effect của Lickable Wallpaper là −0,1100 thay vì −0,1094. SQL Server chỉ giữ 6 chữ số lẻ khi chia hai tổng kiểu `DECIMAL(38, 2)`. Phần này đã được đổi sang `FLOAT` trước khi chia. Các bảng I1–I6 không bị ảnh hưởng.
+
+**Tiêu chí số 5.** Mỗi nhận định có đủ chỉ số, thời gian, phạm vi, giới hạn và mã truy vấn SQL. Ngoài yêu cầu của tiêu chí, mỗi nhận định có thêm ý nghĩa nghiệp vụ, đề xuất hành động và dữ liệu cần bổ sung.
+
+**Điểm khác bản sơ bộ của Day 3**
+
+| Nhận định | Bản sơ bộ | Bản chính thức |
+| ---: | --- | --- |
+| 3 | Gulf nên được xem xét trước | Xem cả Gulf và Interior. So với nhịp tăng chung, Interior hụt 573,94, nhiều hơn 489,84 của Gulf |
+| 5 | Lickable Wallpaper đáng xem xét nhất | Vẫn đứng đầu, nhưng khoảng cách giả định chỉ bằng 1,50% lợi nhuận gộp toàn công ty |
+| 6 | Chỉ tiêu của Sugar có thể không phù hợp | Không kết luận chỉ tiêu đúng hay sai. Cần hỏi cơ sở của cả hai chỉ tiêu, vì chỉ tiêu của Chocolate cũng thấp hơn 21,04% so với doanh số năm 2023 |
 
 ### Giới hạn
 

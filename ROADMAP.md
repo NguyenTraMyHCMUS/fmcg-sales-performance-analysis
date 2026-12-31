@@ -75,7 +75,7 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Đầu ra** — `docs/data_validation.md`, `excel/sales_validation.xlsx` và `docs/business_insights.md`.
 - **Tiến độ**
   - [x] 6.1 Data Validation — hoàn thành ngày 2026-12-31, workbook ở [excel/](excel/README.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
-  - [ ] 6.2 Business Insights — chưa bắt đầu. Tiêu chí nghiệm thu số 5 chờ bước này.
+  - [x] 6.2 Business Insights — hoàn thành ngày 2026-12-31, nhận định ở [docs/business_insights.md](docs/business_insights.md), số suy ra ở [06_business_insights.sql](sql/06_business_insights.sql).
 
 ## Ngày 7 — Hoàn thiện tài liệu và portfolio
 
