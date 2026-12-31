@@ -711,6 +711,37 @@ table _Measures
 		displayFolder: 6 Margin analysis
 		lineageTag: 430dfe6b-880e-56f8-aaf6-d1a078bab12c
 
+	/// Title of the product detail on the Target Performance page: which Divisions are listed, or a warning when the slicer and the chart select different Divisions. For display only.
+	measure 'Product Detail Scope' =
+			VAR DivisionCount = COUNTROWS ( DimDivision )
+			VAR ProductCount = COUNTROWS ( DimProduct )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( DivisionCount ), "No match: the slicer and the chart select different Divisions. Clear one.",
+			        DivisionCount = COUNTROWS ( ALL ( DimDivision ) ), "Showing all Divisions, " & ProductCount & " products",
+			        "Showing only "
+			            & CONCATENATEX ( DimDivision, DimDivision[Division], " and ", DimDivision[Division], ASC )
+			            & ", " & ProductCount & " products"
+			    )
+		displayFolder: 7 Target 2024
+		lineageTag: 9e1525da-fb70-515c-ba6d-e163ea3d6932
+
+	/// Subtitle of one cumulative chart: the annual target, the month it was reached, and the small-sample warning. For display only.
+	measure 'Cumulative Note 2024' =
+			VAR TargetValue = [Sales Target 2024]
+			VAR ReachedMonth = [Target Reached Month]
+			VAR SampleText = [Sample Note 2024]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( TargetValue ),
+			        "Target " & FORMAT ( TargetValue, "#,0", "en-US" )
+			            & IF ( LEFT ( ReachedMonth, 3 ) = "Not", " not reached", " reached in " & ReachedMonth )
+			            & IF ( NOT ISBLANK ( SampleText ), ". " & SampleText )
+			    )
+		displayFolder: 8 Cumulative 2024
+		lineageTag: 0ab56afa-41db-54c4-9446-893d34c132a0
+
 	column Placeholder
 		isHidden
 		formatString: 0

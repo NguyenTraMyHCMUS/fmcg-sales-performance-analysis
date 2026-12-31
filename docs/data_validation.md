@@ -699,7 +699,7 @@ Lần thử đầu, bốn lỗi nằm ở measure phụ không bị phát hiện
 
 ### Kết luận
 
-- Cả 2.266 phép kiểm tra trên trang Product Performance và 621 phép kiểm tra trên Sales Overview đều khớp ở lần chạy cuối.
+- Cả 2.398 phép kiểm tra trên trang Product Performance và 705 phép kiểm tra trên Sales Overview đều khớp ở lần chạy cuối (chạy lại ở bước 5.3, xem ghi chú ở phần Giới hạn).
 - B13 đạt: Top 5, bấm vào nhà máy hoặc bấm vào sản phẩm không làm đổi mẫu số tỷ trọng, thứ hạng và biên chung. Tiêu chí nghiệm thu số 8 đạt: năm sản phẩm cộng lại 92,36%, biên chung vẫn là 65,90%.
 - B14 đạt: Fun Dip năm 2024 hiện doanh số 0,00, biên “–” và “No sales in period”.
 - Bốn slicer đồng bộ theo cả hai chiều giữa hai trang.
@@ -742,4 +742,54 @@ Sau khi sửa, các bài thử được bổ sung ba trường hợp này và ch
 ### Giới hạn
 
 - Khi máy thiếu bộ nhớ, bảng cần tới khoảng 4 giây để lọc xong. Một lần thử đã báo sai vì đọc số quá sớm. Bài thử được sửa để chờ trang ổn định rồi chạy lại từ đầu.
+- Ở bước 5.2, bài thử trên trang không đọc được dòng tổng của bảng và bỏ qua mà không báo. Khi đó dòng tổng mới được đối chiếu ở tầng measure. Ở bước 5.3, bài thử được sửa để bắt buộc có dòng tổng, thêm dòng tổng của bảng khu vực, và chạy lại trên cả hai trang: không có sai lệch.
+- Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.
+
+## Day 5 – Trang Target Performance
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** trang Target Performance mở trong Power BI Desktop, và chạy lại bài thử của hai trang trước. Bài thử bấm slicer, bảng và biểu đồ, đọc số đang hiển thị rồi so với SQL trên schema `mart`.
+
+### Kết luận
+
+- Cả 2.667 phép kiểm tra trên trang đều khớp với SQL.
+- B11 và tiêu chí nghiệm thu số 7 đạt: chọn Sugar bằng slicer hoặc bằng biểu đồ, bốn thẻ vẫn là 46.968,11, 45.000,00, +1.968,11 và 104,37%, các biểu đồ vẫn đủ ba Division. Phần chi tiết hiện sáu sản phẩm với tổng 117,40, trong đó Fun Dip bằng 0.
+- Khi chưa chọn Division, phần chi tiết có đủ 15 sản phẩm.
+- Chỉ tiêu chỉ xuất hiện ở cấp Division và toàn công ty.
+- Hai trang trước không bị ảnh hưởng: 2.398 và 705 phép kiểm tra đều khớp.
+- Ở tầng measure, 365 phép so sánh mới, 12.149 phép của Day 5, 1.181 phép của Day 4 và 300 phép của Sample Warning đều khớp.
+
+### Các tình huống đã thử
+
+Ở mỗi tình huống, bài thử kiểm tra lại toàn bộ phần cố định: bốn thẻ, sáu thanh, bảng trạng thái và 36 điểm lũy kế.
+
+| Tình huống | Phần chi tiết sản phẩm | Kết quả |
+| --- | --- | --- |
+| Mặc định | 15 sản phẩm, tổng 46.968,11 | Khớp |
+| Slicer Sugar, Chocolate, Other | Sản phẩm của Division đó, tổng tỷ trọng 100% | Khớp |
+| Slicer Chocolate và Sugar | Hai Division, không có tổng tỷ trọng vì khác mẫu số | Khớp |
+| Bấm biểu đồ: thanh thực tế, thanh chỉ tiêu, tên Division | Giống slicer | Khớp |
+| Slicer Chocolate, biểu đồ Sugar | Không có sản phẩm, dòng trạng thái báo “No match” | Khớp |
+| Bỏ một trong hai lựa chọn | Theo lựa chọn còn lại | Khớp |
+| Slicer Sugar và biểu đồ Sugar | Sáu sản phẩm | Khớp |
+| Bấm vào sản phẩm, dòng của bảng trạng thái, điểm trên biểu đồ lũy kế | Không có gì thay đổi | Khớp |
+| Sales Overview chọn 2021, Canada, Pacific, Sugar | Trang Target không đổi | Khớp |
+| Slicer Other ở trang Target | Slicer của Sales Overview giữ nguyên | Khớp |
+
+### Bài thử có bắt được lỗi không?
+
+Trên một bản sao của báo cáo, toàn bộ thiết lập chặn tương tác được gỡ bỏ. Khi chọn Sugar, biểu đồ Actual vs target chỉ còn hai thanh, bảng trạng thái chỉ còn Sugar, hai biểu đồ lũy kế của Chocolate và Other bị trống, và bài thử báo lỗi. Bốn thẻ vẫn đúng nhờ measure Company, cho thấy lớp bảo vệ thứ hai của B11 hoạt động.
+
+### Lỗi phát hiện khi thử và cách xử lý
+
+| Lỗi | Ảnh hưởng | Xử lý |
+| --- | --- | --- |
+| Khi bảng sản phẩm đang được chọn, thanh công cụ của nó che slicer Division | Bấm slicer lại trúng biểu tượng lọc | Đặt slicer lên lớp trên cùng, bảng phủ hết khung |
+| Dòng Sugar của Target status nằm ngoài khung nhìn | Không thấy Division duy nhất hụt chỉ tiêu | Chia lại chiều cao và độ rộng cột |
+| Biểu đồ lũy kế chỉ hiện tám tháng đầu | Không thấy tháng chạm mốc | Dùng trục ngày liên tục |
+
+### Giới hạn
+
+- Sugar chỉ có 13 dòng bán hàng trong năm 2024. Trang nêu mức hụt và cảnh báo cỡ mẫu, không nêu nguyên nhân.
+- Chỉ tiêu theo năm dương lịch và gồm cả Canada là giả định (A1, A2), được ghi trên trang.
+- Các điểm lũy kế trên trang được so qua chiều cao, sai lệch tối đa 0,1 pixel. Giá trị chính xác được đối chiếu ở tầng measure.
 - Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.

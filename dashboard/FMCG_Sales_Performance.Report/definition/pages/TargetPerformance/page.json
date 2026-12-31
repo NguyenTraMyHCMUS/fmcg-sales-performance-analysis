@@ -1,0 +1,410 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "TargetPerformance",
+  "displayName": "Target Performance",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "ChartTarget",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TableProductDetail",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ChartTarget",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TableProductDetail",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableTargetStatus",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TableProductDetail",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeChocolate",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TableProductDetail",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeOther",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TableProductDetail",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartCumulativeSugar",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableProductDetail",
+      "target": "TargetSlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TargetCardActual",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TargetCardTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TargetCardVariance",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TargetCardAchievement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "ChartTarget",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TableTargetStatus",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "ChartCumulativeChocolate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "ChartCumulativeOther",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "ChartCumulativeSugar",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TargetSlicerDivision",
+      "target": "TableProductDetail",
+      "type": "DataFilter"
+    }
+  ]
+}

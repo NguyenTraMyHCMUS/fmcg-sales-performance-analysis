@@ -139,9 +139,11 @@ Hai cách viết gần giống nhưng sai, đã được thử trên mô hình:
 | 7 Target 2024 | Bốn measure bắt đầu bằng Company | B11 | Giống M11–M14, nhưng luôn là toàn công ty |
 | 7 Target 2024 | Share of Division % | Q10 | Doanh số của sản phẩm chia doanh số của chính Division đó |
 | 7 Target 2024 | Sample Note 2024 | S1, B3 | Ghi chú cỡ mẫu cho phạm vi cố định của trang Target |
+| 7 Target 2024 | Product Detail Scope | B11 | Dòng chữ cho biết phần chi tiết đang hiện Division nào. Chỉ dùng để hiển thị |
 | 8 Cumulative 2024 | Cumulative Sales 2024 | O5 | Doanh số từ đầu năm đến hết tháng đang xét |
 | 8 Cumulative 2024 | Annual Target Line 2024 | B8 | Đường ngang của biểu đồ Q11, luôn là chỉ tiêu cả năm |
 | 8 Cumulative 2024 | Target Reached Month | Q11 | Tháng đầu tiên có lũy kế từ mức chỉ tiêu trở lên |
+| 8 Cumulative 2024 | Cumulative Note 2024 | Q11, B3 | Phụ đề của từng biểu đồ lũy kế: mốc chỉ tiêu, tháng chạm mốc và cảnh báo cỡ mẫu. Chỉ dùng để hiển thị |
 | Helpers (ẩn) | Scope Gross Profit | B13 | Mẫu số của Gross Profit Share % |
 | Helpers (ẩn) | Below Overall Margin, Show Product | B10, B13 | Bộ lọc của danh sách Q6 và của nút Top 5 |
 | Helpers (ẩn) | Fixed Scope Level, Target Level, Target Reference Level | B7, D7 | Kiểm tra cấp đang xét có hợp lệ không |
@@ -210,6 +212,16 @@ VAR Products =
 - `Cumulative Sales 2024` tìm ngày cuối của tháng đang xét trong năm 2024 rồi cộng từ ngày 1 tháng 1 đến ngày đó. Tháng không có giao dịch vẫn giữ giá trị của tháng trước, ví dụ Sugar tháng 2.
 - `Annual Target Line 2024` là measure duy nhất hiện chỉ tiêu trên trục tháng. Mọi tháng có cùng một giá trị là chỉ tiêu cả năm, nên đây là đường mốc, không phải chỉ tiêu tháng (B8). Chỉ dùng trong biểu đồ này.
 - `Target Reached Month` duyệt 12 tháng và lấy tháng nhỏ nhất đạt mốc: Chocolate là Oct 2024, Other là Nov 2024, Sugar là “Not reached in 2024”.
+- **Trục thời gian** của ba biểu đồ dùng `Month Start` với bộ lọc năm 2024 đặt sẵn trong từng biểu đồ. Trục ngày liên tục hiện đủ 12 tháng trong khung hẹp, còn trục tên tháng buộc phải cuộn ngang.
+
+### 5.7 Cho người xem biết phần chi tiết đang lọc theo gì
+
+Slicer Division và biểu đồ Actual vs target cùng lọc bảng sản phẩm. Power BI lấy phần giao của hai lựa chọn, nên có hai tình huống dễ gây hiểu nhầm:
+
+- Chỉ bấm Sugar trên biểu đồ: slicer vẫn ghi “All”, trong khi bảng chỉ còn sản phẩm của Sugar.
+- Slicer chọn Chocolate, biểu đồ chọn Sugar: phần giao rỗng, bảng trống.
+
+`Product Detail Scope` đọc số Division còn lại trong ngữ cảnh lọc và được dùng làm tiêu đề động của bảng. Kết quả là “Showing all Divisions, 15 products”, “Showing only Sugar, 6 products” hoặc “No match: the slicer and the chart select different Divisions. Clear one.”
 
 ## 6. Giới hạn
 

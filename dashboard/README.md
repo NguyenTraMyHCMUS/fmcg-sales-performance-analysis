@@ -43,6 +43,24 @@ Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model
 - Dòng Total cộng các sản phẩm đang hiện trong bảng. Khi bật Top 5, dòng này là tổng của năm sản phẩm, còn thẻ vẫn là toàn phạm vi.
 - Ô tổng của Mix Effect chỉ có giá trị khi bảng hiện đủ sản phẩm, vì chỉ khi đó tổng mới bằng biến động của biên chung.
 
+## Trang Target Performance
+
+![Target Performance, năm 2024](../images/target_performance.png)
+
+Phạm vi cố định: cả năm 2024, gồm Hoa Kỳ và Canada. Slicer của hai trang kia không tác động đến trang này.
+
+| Thành phần | Trả lời | Phản ứng khi chọn Division |
+| --- | --- | --- |
+| Bốn thẻ Company | Q9, toàn công ty | Không đổi |
+| Actual vs target, Target status | Q9, từng Division | Không đổi |
+| Cumulative sales in 2024 | Q11 | Không đổi |
+| Product detail | Q10 | Lọc theo slicer trong khung này hoặc Division được bấm ở Actual vs target |
+
+- Tiêu đề của bảng sản phẩm luôn ghi đang hiện Division nào. Nếu slicer và biểu đồ chọn hai Division khác nhau, dòng này báo “No match” thay vì để bảng trống.
+- Thanh thực tế của Sugar rất ngắn, nên hãy bấm vào **tên Division** hoặc thanh Target.
+- Mỗi biểu đồ lũy kế có thang đo riêng, không so chiều cao giữa các ô. Đường nét đứt là chỉ tiêu cả năm, không phải chỉ tiêu tháng (B8).
+- Trang không hiển thị chỉ tiêu theo sản phẩm hoặc tháng (D7), và không nêu nguyên nhân Sugar hụt chỉ tiêu, vì dữ liệu chỉ có 13 dòng bán hàng và không có thông tin về nguyên nhân.
+
 ## Cách mở
 
 **Yêu cầu:** Power BI Desktop trên Windows có hỗ trợ PBIP (dự án được tạo với bản 2.161), và database `FMCG_Sales` đã được tạo bằng script 01–04 trong `sql/`.

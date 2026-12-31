@@ -66,7 +66,7 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Tiến độ**
   - [x] 5.1 Viết measure DAX cho hai trang và đối chiếu với SQL — hoàn thành ngày 2026-12-31, giải thích ở [docs/dax_measures.md](docs/dax_measures.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
   - [x] 5.2 Thiết kế trang Product Performance — hoàn thành ngày 2026-12-31, mô tả trang ở [dashboard/](dashboard/README.md), kết quả thử bộ lọc ở [docs/data_validation.md](docs/data_validation.md).
-  - [ ] 5.3 Thiết kế trang Target Performance.
+  - [x] 5.3 Thiết kế trang Target Performance — hoàn thành ngày 2026-12-31, mô tả trang ở [dashboard/](dashboard/README.md), kết quả thử bộ lọc ở [docs/data_validation.md](docs/data_validation.md).
 
 ## Ngày 6 — Kiểm chứng số liệu và viết nhận định kinh doanh
 

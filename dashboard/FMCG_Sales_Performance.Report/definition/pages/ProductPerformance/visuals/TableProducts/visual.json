@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "TableProducts",
   "position": {
     "x": 24,
@@ -267,7 +267,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -861,7 +861,6 @@
           }
         },
         "type": "Advanced",
-        "isHiddenInViewMode": true,
         "filter": {
           "Version": 2,
           "From": [
@@ -895,7 +894,8 @@
               }
             }
           ]
-        }
+        },
+        "isHiddenInViewMode": true
       }
     ]
   }
