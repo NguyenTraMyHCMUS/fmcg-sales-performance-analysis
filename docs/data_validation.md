@@ -600,6 +600,52 @@ Các truy vấn DAX chạy trên mô hình đang mở trong Power BI Desktop và
 
 ### Điểm cần kiểm tra ở bước sau
 
+Ba điểm dưới đây được ghi khi chưa có trang báo cáo. Kết quả kiểm tra trên trang nằm ở phần Sales Overview.
+
 - **B12:** khi không có bộ lọc Year, truy vấn của biểu đồ mùa vụ trả về đủ 48 điểm. Cần đặt tương tác từ slicer Year là None rồi kiểm tra lại trên trang.
 - **B13:** cần thử Top N và bấm chéo giữa các biểu đồ trên trang thật.
 - **B14:** cần kiểm tra ký hiệu “–” cho biên và AOV trống.
+
+## Day 4 – Trang Sales Overview
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** trang Sales Overview mở trong Power BI Desktop. Bài thử bấm slicer và biểu đồ trên trang, đọc số đang hiển thị rồi so với SQL chạy trên schema `mart` trong cùng điều kiện lọc.
+
+### Kết luận
+
+- Cả 621 phép kiểm tra trên trang đều khớp với SQL, sau khi sửa ba lỗi bên dưới.
+- B12 và tiêu chí nghiệm thu số 9 đạt: biểu đồ tháng luôn đủ bốn đường và 48 điểm, dù chọn năm nào.
+- Ký hiệu “–” của B14 hiển thị đúng trên thẻ KPI. Phần B14 theo từng sản phẩm thuộc trang Product Performance ở Day 5.
+- B13 đạt với slicer và khi bấm vào một khu vực. Top N và bấm vào sản phẩm thuộc Day 5.
+- Measure mới Sample Warning khớp SQL ở 300 giá trị: 60 tổ hợp Division, Region và Country, mỗi tổ hợp gồm bốn năm và cả bốn năm gộp lại. Sau khi thêm measure này, 1.181 phép so sánh của phần DAX Measures vẫn khớp.
+
+### Các tình huống đã thử
+
+Ở mỗi tình huống, bài thử so các thẻ KPI, thẻ cảnh báo, từng dòng của bảng khu vực và chiều cao của 48 điểm trên biểu đồ.
+
+| Tình huống | Kỳ vọng | Kết quả |
+| --- | --- | --- |
+| Mặc định | Năm 2024, Total Sales 46.968,11, tăng 27,43% | Khớp |
+| Chọn 2021 | Mọi mức tăng là “–”, biểu đồ không đổi | Khớp |
+| Chọn 2022, chọn 2023 | Số của năm đó, biểu đồ không đổi | Khớp |
+| Bỏ chọn năm | Bốn năm gộp lại 141.783,63 và 5.111 đơn, mức tăng là “–” | Khớp |
+| Chọn 2023 và 2024 | Tổng hai năm, mức tăng là “–” | Khớp |
+| Canada, 2024 | Chỉ hiện khu vực có ở Canada, kèm cảnh báo cỡ mẫu | Khớp |
+| Pacific và Chocolate, 2024 | 14.937,69, tăng 42,90% | Khớp |
+| Sugar, 2024 và 2021 | “Small sample” ở thẻ và từng khu vực | Khớp |
+| Gulf và Sugar, 2021 | “Small sample” | Khớp |
+| Pacific và Sugar, 2021 | Doanh số 0, biên và AOV là “–”, “No sales in period” | Khớp |
+| Bấm vào Pacific trong bảng khu vực | Thẻ và biểu đồ lọc theo Pacific, tỷ trọng trong bảng giữ nguyên | Khớp |
+| Bấm vào một điểm trên biểu đồ | Thẻ và bảng không đổi | Khớp |
+
+### Lỗi phát hiện khi thử và cách xử lý
+
+| Lỗi | Ảnh hưởng | Xử lý |
+| --- | --- | --- |
+| Bấm một năm khác thì năm đó được cộng thêm vào năm đang chọn | Người xem dễ đọc nhầm số gộp hai năm | Bấm sẽ thay thế, giữ Ctrl để chọn nhiều |
+| Dấu “–” giữ lại màu xanh hoặc đỏ của lần chọn trước | “–” màu đỏ dễ bị hiểu là giảm | Thêm quy tắc màu xám cho giá trị trống |
+| Ghi chú cuối trang bị tràn | Không đọc được dòng cuối | Rút gọn, chuyển định nghĩa cỡ mẫu nhỏ sang thẻ cảnh báo |
+
+### Giới hạn
+
+- Biểu đồ được so qua chiều cao của các điểm, sai lệch tối đa 0,05 pixel. Giá trị chính xác của 48 điểm đã được đối chiếu ở phần DAX Measures.
+- Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.

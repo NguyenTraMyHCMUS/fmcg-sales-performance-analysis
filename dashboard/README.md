@@ -10,6 +10,22 @@ Dự án Power BI ở định dạng PBIP. Mô hình và báo cáo được lưu
 
 Thiết kế mô hình và lý do nằm trong [data_model.md](../docs/data_model.md). Kết quả đối chiếu với SQL nằm trong [data_validation.md](../docs/data_validation.md), phần Day 4.
 
+## Trang Sales Overview
+
+![Sales Overview, năm 2024](../images/sales_overview.png)
+
+| Thành phần | Trả lời | Bộ lọc tác động |
+| --- | --- | --- |
+| Thẻ Total Sales, Total Units, Gross Profit, Gross Profit Margin % | Q1 | Bốn slicer và khu vực được bấm trong bảng |
+| Monthly sales by year | Q2 | Country, Region, Division và khu vực được bấm. Slicer Year không tác động (B12) |
+| Sales by region | Q3 | Bốn slicer |
+| Thẻ Estimated Orders, Estimated AOV | Q4 | Như các thẻ KPI |
+| Sample Warning | Cảnh báo cỡ mẫu (B3) | Như các thẻ KPI |
+
+- Trang mở ở năm 2024. Bấm một năm khác để thay thế, giữ **Ctrl** để chọn nhiều năm.
+- Bấm vào biểu đồ tháng không lọc phần còn lại của trang. Nếu có, việc bấm vào một điểm của năm 2022 khi slicer đang ở 2024 sẽ làm các thẻ trống.
+- Không đặt bộ lọc Year ở cấp trang hoặc cấp báo cáo, vì biểu đồ tháng sẽ mất các năm còn lại.
+
 ## Cách mở
 
 **Yêu cầu:** Power BI Desktop trên Windows có hỗ trợ PBIP (dự án được tạo với bản 2.161), và database `FMCG_Sales` đã được tạo bằng script 01–04 trong `sql/`.

@@ -55,7 +55,8 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Tiến độ**
   - [x] 4.1 Kết nối SQL Server và thiết lập mô hình Power BI — hoàn thành ngày 2026-12-31, dự án ở [dashboard/](dashboard/README.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
   - [x] 4.2 Viết measure DAX và đối chiếu với SQL — hoàn thành ngày 2026-12-31, giải thích ở [docs/dax_measures.md](docs/dax_measures.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
-  - [ ] 4.3 Thiết kế trang Sales Overview.
+  - [x] 4.3 Thiết kế trang Sales Overview — hoàn thành ngày 2026-12-31, mô tả trang ở [dashboard/](dashboard/README.md), kết quả thử bộ lọc ở [docs/data_validation.md](docs/data_validation.md).
+  - [x] **Hoàn thành Day 4** ngày 2026-12-31.
 
 ## Ngày 5 — Phân tích sản phẩm và chỉ tiêu
 

@@ -4,5 +4,127 @@
   "displayName": "Sales Overview",
   "displayOption": "FitToPage",
   "height": 720,
-  "width": 1280
+  "width": 1280,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F6F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "SlicerYear",
+      "target": "ChartMonthlySales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "SlicerYear",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "SlicerCountry",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "SlicerRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "SlicerDivision",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardTotalSales",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardTotalUnits",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardGrossProfit",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardGrossMargin",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "TableRegion",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardEstimatedOrders",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardEstimatedAOV",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ChartMonthlySales",
+      "target": "CardSampleWarning",
+      "type": "NoFilter"
+    },
+    {
+      "source": "TableRegion",
+      "target": "ChartMonthlySales",
+      "type": "DataFilter"
+    }
+  ]
 }

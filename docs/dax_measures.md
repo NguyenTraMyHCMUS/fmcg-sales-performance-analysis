@@ -24,6 +24,7 @@ Tài liệu giải thích các measure dùng cho trang Sales Overview. Định n
 | 4 Sample size | Sales Lines | S1 | Số dòng của FactSales |
 | 4 Sample size | Sample Note | S1, B3 | “No sales in period” khi không có dòng nào, “Small sample” khi dưới 30 dòng |
 | 4 Sample size | YoY Sample Note | S1, B3 | “Small sample” khi kỳ này hoặc kỳ trước có dưới 30 dòng |
+| 4 Sample size | Sample Warning | S1, B3 | Ghép hai ghi chú trên để hiển thị trên trang. Thêm “Small prior-year sample” khi chỉ năm trước có dưới 30 dòng |
 | 5 Orders (estimated) | Estimated Orders | O1 | Đếm phân biệt `Inferred Order Key` |
 | 5 Orders (estimated) | Estimated AOV | O2 | Total Sales chia Estimated Orders |
 | 5 Orders (estimated) | YoY Estimated Orders Growth %, YoY Estimated AOV Growth % | O3 | Như M5 |
@@ -109,16 +110,16 @@ Hai cách viết gần giống nhưng sai, đã được thử trên mô hình:
 
 ## 4. Biểu đồ mùa vụ (B12)
 
-**Phương án:** biểu đồ dùng `Month Short Name` làm trục, `Year` làm chú giải và `[Total Sales]` làm giá trị. Ở bước 4.3, tương tác từ slicer Year đến biểu đồ này được đặt là **None** (Format > Edit interactions). Slicer Country, Region và Division vẫn tác động bình thường.
+**Phương án:** biểu đồ dùng `Month Short Name` làm trục, `Year` làm chú giải và `[Total Sales]` làm giá trị. Tương tác từ slicer Year đến biểu đồ này được đặt là **None** (Format > Edit interactions). Slicer Country, Region và Division vẫn tác động bình thường.
 
 **Vì sao không dùng measure riêng:** cùng cột `Year` vừa nằm ở slicer vừa ở chú giải. Measure xóa bộ lọc Year sẽ xóa luôn năm của từng đường, làm bốn đường trùng nhau. Muốn làm bằng DAX phải thêm một bảng năm không nối với mô hình, phức tạp hơn cần thiết.
 
-**Đã kiểm tra:** khi không có bộ lọc Year, truy vấn của biểu đồ trả về đủ 48 điểm và khớp SQL. Nếu slicer Year vẫn tác động, biểu đồ chỉ còn 12 điểm của một năm. Tương tác thật trên trang chưa được nghiệm thu, vì trang chưa được dựng.
+**Đã kiểm tra:** khi không có bộ lọc Year, truy vấn của biểu đồ trả về đủ 48 điểm và khớp SQL. Nếu slicer Year vẫn tác động, biểu đồ chỉ còn 12 điểm của một năm. Trên trang thật, biểu đồ giữ đủ bốn đường khi chọn từng năm, hai năm hoặc bỏ chọn năm.
 
 **Lưu ý:** không đặt bộ lọc Year ở cấp trang hoặc cấp báo cáo. Edit interactions không chặn được các bộ lọc đó.
 
 ## 5. Giới hạn
 
-- Biên và AOV không tính được sẽ trả về trống. Ký hiệu “–” theo B14 thuộc phần hiển thị, làm khi dựng trang.
+- Biên và AOV không tính được sẽ trả về trống. Ký hiệu “–” theo B14 được đặt trong định dạng của thẻ KPI (Show blank as), nên measure vẫn trả về số hoặc trống, không trả về chữ. Bảng không có tùy chọn này, nên ô không tính được trong bảng để trống.
 - `YoY Sample Note` dựa trên số dòng bán hàng, dùng chung cho mọi chỉ số tăng trưởng.
 - Estimated Orders dùng khóa suy luận (A6).

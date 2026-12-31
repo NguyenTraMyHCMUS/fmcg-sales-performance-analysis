@@ -37,7 +37,7 @@ table _Measures
 			        RETURN
 			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
 			    )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 2 Growth
 		lineageTag: ec10f88e-cd00-50ec-9838-23da341e698c
 
@@ -52,7 +52,7 @@ table _Measures
 			        RETURN
 			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
 			    )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 2 Growth
 		lineageTag: 08aedc00-436f-5e77-9a3f-c8d665c41c13
 
@@ -67,7 +67,7 @@ table _Measures
 			        RETURN
 			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
 			    )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 2 Growth
 		lineageTag: 2368f528-a84e-55a8-89cb-03ba8bb52cc6
 
@@ -133,7 +133,7 @@ table _Measures
 			        RETURN
 			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
 			    )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 5 Orders (estimated)
 		lineageTag: cbee7617-0031-5c75-8caf-83a244e0b6cf
 
@@ -148,7 +148,7 @@ table _Measures
 			        RETURN
 			            DIVIDE ( CurrentValue - PriorValue, PriorValue )
 			    )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 5 Orders (estimated)
 		lineageTag: b4bda9e6-8987-5157-85cb-91217bc2541b
 
@@ -178,6 +178,15 @@ table _Measures
 		isHidden
 		displayFolder: Helpers
 		lineageTag: b494f91b-3c3e-54ea-aea3-eda44fd3571d
+
+	/// Warning shown on the page: the note of the selected period, or a note that only the previous year is small. Blank when both periods have enough sales lines.
+	measure 'Sample Warning' =
+			COALESCE (
+			    [Sample Note],
+			    IF ( NOT ISBLANK ( [YoY Sample Note] ), "Small prior-year sample" )
+			)
+		displayFolder: 4 Sample size
+		lineageTag: bc54e0f4-ee42-57a1-b27e-934da8632aa6
 
 	column Placeholder
 		isHidden
