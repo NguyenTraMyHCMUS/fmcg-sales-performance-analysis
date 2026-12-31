@@ -13,10 +13,11 @@ Xây dựng dự án portfolio ứng tuyển Data Analyst Intern với bộ dữ
 
 ## Quy ước ngôn ngữ
 
-- Trong giai đoạn phát triển, ưu tiên tiếng Việt cho tài liệu nghiệp vụ, kế hoạch, hướng dẫn và giải thích kỹ thuật. Trao đổi bằng tiếng Việt và nêu lý do của các quyết định kỹ thuật để người dùng có thể trình bày khi phỏng vấn.
-- Dùng tiếng Anh cho tên tệp, tên bảng, tên cột, tên biến, tên measure DAX và thông điệp commit Git.
-- Dùng tiếng Anh cho giao diện Power BI, gồm tên trang, tiêu đề biểu đồ, nhãn và nội dung chú giải.
-- Khi hoàn thành dự án, hỗ trợ chuyển `README.md` và các tài liệu cần thiết cho portfolio sang tiếng Anh theo yêu cầu của người dùng. Chỉ dịch toàn bộ tài liệu khi người dùng yêu cầu.
+- Dùng tiếng Anh cho `README.md` ở thư mục gốc và `docs/business_insights.md`, vì người đọc chính là nhà tuyển dụng.
+- Giữ bản nhận định tiếng Việt ở `docs/business_insights_vi.md` để chuẩn bị phỏng vấn. Khi sửa một bản, cập nhật bản còn lại để hai bản cùng số liệu, giả định, giới hạn và mã truy vấn.
+- Dùng tiếng Anh cho giao diện Power BI, tên KPI, measure DAX, bảng, cột, biến và tệp, mã SQL và Python cùng comment, và thông điệp commit Git.
+- Dùng tiếng Việt cho các tài liệu còn lại, gồm tài liệu kỹ thuật, nghiệp vụ, kiểm chứng, README trong các thư mục con, `ROADMAP.md` và `AGENTS.md`. Chỉ dịch thêm khi người dùng yêu cầu.
+- Trao đổi với người dùng bằng tiếng Việt và nêu lý do của các quyết định kỹ thuật để người dùng có thể trình bày khi phỏng vấn.
 
 ## Quy tắc làm việc
 

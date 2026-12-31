@@ -1,24 +1,24 @@
 ﻿/*
 03_data_cleaning.sql
-Day 2.3 - Tạo dữ liệu đã làm sạch trong schema clean và phân tích độ nhạy với các dòng nghi trùng.
+Day 2.3 - Build the cleaned data in schema clean and measure the sensitivity to the suspected repeats.
 
-NGUYÊN TẮC
-- Chỉ đọc schema stg. Mọi kết quả ghi vào schema clean.
-- Giữ đủ 10.194 dòng Sales và giữ nguyên mọi giá trị nguồn. "Làm sạch" ở đây là chuẩn hóa Division,
-  tạo khóa đơn hàng, gắn cờ và đặt khóa. Không xóa dòng, không sửa số liệu.
-- Chạy lại được nhiều lần: bốn bảng clean được dựng lại từ stg trong một transaction.
+PRINCIPLES
+- Reads schema stg only. All results are written to schema clean.
+- Keeps all 10,194 Sales rows and every source value. "Cleaning" here means standardizing Division,
+  creating an order key, adding flags and defining keys. No row is deleted and no figure is changed.
+- Can be run repeatedly: the four clean tables are rebuilt from stg in one transaction.
 
-CÁCH CHẠY (sau 01 và 02, không cần bật SQLCMD Mode)
-- SSMS: mở tệp và nhấn Execute để chạy cả tệp.
+HOW TO RUN (after 01 and 02, SQLCMD Mode is not needed)
+- SSMS: open the file and click Execute to run the whole file.
 - PowerShell: sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\03_data_cleaning.sql
 
-Mã D, B, A, L được giải thích trong docs/data_profiling.md và docs/business_requirements.md.
+Codes D, B, A and L are explained in docs/data_profiling.md and docs/business_requirements.md.
 */
 
 USE FMCG_Sales;
 
 SET NOCOUNT ON;
-SET XACT_ABORT ON;  -- gặp lỗi bất kỳ thì dừng và rollback toàn bộ
+SET XACT_ABORT ON;  -- any error stops the script and rolls everything back
 
 IF OBJECT_ID(N'stg.Candy_Sales') IS NULL
    OR OBJECT_ID(N'stg.Candy_Products') IS NULL
@@ -29,10 +29,10 @@ IF OBJECT_ID(N'stg.Candy_Sales') IS NULL
 BEGIN TRANSACTION;
 
 /* ===========================================================================
-   BƯỚC 1. TẠO SCHEMA VÀ BẢNG
-   Khác với stg, các bảng clean có NOT NULL, khóa chính (PK) và khóa ngoại (FK).
-   Dữ liệu sai quy tắc sẽ bị SQL Server từ chối ngay khi ghi.
-   Xóa bảng con trước bảng cha vì có khóa ngoại.
+   STEP 1. CREATE THE SCHEMA AND TABLES
+   Unlike stg, the clean tables have NOT NULL, primary keys (PK) and foreign keys (FK).
+   SQL Server rejects data that breaks a rule as soon as it is written.
+   Child tables are dropped before parent tables because of the foreign keys.
 =========================================================================== */
 IF SCHEMA_ID(N'clean') IS NULL
     EXEC (N'CREATE SCHEMA clean');
@@ -49,7 +49,7 @@ CREATE TABLE clean.Candy_Factories (
 );
 
 CREATE TABLE clean.Candy_Products (
-    [Division]     VARCHAR(20)    NOT NULL,  -- phân loại chuẩn của dự án (D4)
+    [Division]     VARCHAR(20)    NOT NULL,  -- standard classification of the project (D4)
     [Product Name] VARCHAR(100)   NOT NULL,
     [Factory]      VARCHAR(50)    NOT NULL
         CONSTRAINT FK_clean_Candy_Products_Factory REFERENCES clean.Candy_Factories ([Factory]),
@@ -60,13 +60,13 @@ CREATE TABLE clean.Candy_Products (
 
 CREATE TABLE clean.Candy_Targets (
     [Division]    VARCHAR(20)    NOT NULL,
-    [Target Year] SMALLINT       NOT NULL,   -- cột thêm vào, nguồn không có (D5, A1)
+    [Target Year] SMALLINT       NOT NULL,   -- added column, not in the source (D5, A1)
     [Target]      DECIMAL(12, 2) NOT NULL,
     CONSTRAINT PK_clean_Candy_Targets PRIMARY KEY ([Division], [Target Year])
 );
 
 CREATE TABLE clean.Candy_Sales (
-    -- Cột nguồn, giữ nguyên giá trị
+    -- Source columns, values unchanged
     [Row ID]             INT            NOT NULL CONSTRAINT PK_clean_Candy_Sales PRIMARY KEY,
     [Order ID]           VARCHAR(40)    NOT NULL,
     [Order Date]         DATE           NOT NULL,
@@ -77,7 +77,7 @@ CREATE TABLE clean.Candy_Sales (
     [City]               VARCHAR(50)    NOT NULL,
     [State/Province]     VARCHAR(50)    NOT NULL,
     [Postal Code]        VARCHAR(10)    NOT NULL,
-    [Source Division]    VARCHAR(20)    NOT NULL,  -- là cột Division của stg, chỉ đổi tên
+    [Source Division]    VARCHAR(20)    NOT NULL,  -- the Division column of stg, only renamed
     [Region]             VARCHAR(20)    NOT NULL,
     [Product ID]         VARCHAR(20)    NOT NULL
         CONSTRAINT FK_clean_Candy_Sales_Product REFERENCES clean.Candy_Products ([Product ID]),
@@ -86,7 +86,7 @@ CREATE TABLE clean.Candy_Sales (
     [Units]              INT            NOT NULL,
     [Gross Profit]       DECIMAL(10, 2) NOT NULL,
     [Cost]               DECIMAL(10, 2) NOT NULL,
-    -- Cột tạo thêm
+    -- Added columns
     [Standard Division]          VARCHAR(20) NOT NULL,
     [Is Division Mismatch]       BIT         NOT NULL,
     [Inferred Order Key]         VARCHAR(20) NOT NULL,
@@ -97,14 +97,14 @@ CREATE TABLE clean.Candy_Sales (
 GO
 
 /*
-Tách phần tạo bảng khỏi phần dùng bảng, để SQL Server biên dịch theo cấu trúc bảng mới.
-Transaction vẫn mở khi sang phần này. Nếu phần trên lỗi thì transaction đã bị hủy và script dừng ở đây.
+Table creation is separated from table use, so that SQL Server compiles against the new structure.
+The transaction is still open in this batch. If the previous batch failed, the transaction was rolled back and the script stops here.
 */
 IF @@TRANCOUNT = 0
     THROW 50021, 'Table creation failed. Nothing was changed.', 1;
 
 /* ===========================================================================
-   BƯỚC 2. NẠP DANH MỤC VÀ CHỈ TIÊU
+   STEP 2. LOAD THE CATALOG TABLES AND TARGETS
 =========================================================================== */
 INSERT INTO clean.Candy_Factories ([Factory], [Latitude], [Longitude])
 SELECT [Factory], [Latitude], [Longitude]
@@ -114,24 +114,24 @@ INSERT INTO clean.Candy_Products ([Division], [Product Name], [Factory], [Produc
 SELECT [Division], [Product Name], [Factory], [Product ID], [Unit Price], [Unit Cost]
 FROM stg.Candy_Products;
 
-/* Từ điển gốc ghi "Sales Target 2024", nên cả ba chỉ tiêu nhận năm 2024. */
+/* The original dictionary says "Sales Target 2024", so all three targets get the year 2024. */
 INSERT INTO clean.Candy_Targets ([Division], [Target Year], [Target])
 SELECT [Division], 2024, [Target]
 FROM stg.Candy_Targets;
 
 /* ===========================================================================
-   BƯỚC 3. NẠP SALES VÀ TẠO CÁC CỘT SUY LUẬN
+   STEP 3. LOAD SALES AND CREATE THE DERIVED COLUMNS
 
-   repeat_no    số thứ tự trong nhóm các dòng giống nhau ở 17 cột ngoài Row ID, xếp theo Row ID.
-   repeat_count số dòng của nhóm đó.
+   repeat_no    position within the group of rows that are identical in the 17 columns other than Row ID, ordered by Row ID.
+   repeat_count number of rows in that group.
 
-   Ba cờ trùng, từ rộng đến hẹp:
-   - Is In Repeated Group        dòng có ít nhất một dòng khác giống hệt nội dung. Gồm cả dòng đầu tiên.
-   - Is Surplus Repeat           dòng dư, tức dòng thứ hai trở đi. CHƯA kết luận là lỗi (D2).
-   - Is Likely Technical Repeat  dòng dư có bằng chứng riêng cho thấy có thể lặp kỹ thuật (L2).
+   Three repeat flags, from broad to narrow:
+   - Is In Repeated Group        the row has at least one other row with identical content. Includes the first row.
+   - Is Surplus Repeat           surplus row, from the second one on. NOT concluded to be an error (D2).
+   - Is Likely Technical Repeat  surplus row with separate evidence of a possible technical repeat (L2).
 
-   LEFT JOIN giữ lại dòng Sales không có sản phẩm. Khi đó Standard Division là NULL, vi phạm NOT NULL
-   và script báo lỗi. INNER JOIN sẽ âm thầm làm mất dòng.
+   LEFT JOIN keeps Sales rows without a product. Standard Division would then be NULL, violate NOT NULL
+   and make the script fail. INNER JOIN would drop those rows silently.
 =========================================================================== */
 WITH numbered AS (
     SELECT
@@ -164,7 +164,7 @@ SELECT
     n.[Gross Profit], n.[Cost],
     p.[Division],
     CASE WHEN n.[Division] COLLATE Latin1_General_BIN2 <> p.[Division] THEN 1 ELSE 0 END,
-    /* Bỏ phần -<Product ID> ở cuối Order ID (D3). Mã sai mẫu cho NULL và bị NOT NULL chặn lại. */
+    /* Remove the trailing -<Product ID> from Order ID (D3). A value that breaks the pattern gives NULL and is stopped by NOT NULL. */
     CASE
         WHEN n.[Order ID] LIKE '%-' + n.[Product ID]
         THEN LEFT(n.[Order ID], LEN(n.[Order ID]) - LEN(n.[Product ID]) - 1)
@@ -172,8 +172,8 @@ SELECT
     CASE WHEN n.repeat_count > 1 THEN 1 ELSE 0 END,
     CASE WHEN n.repeat_no > 1 THEN 1 ELSE 0 END,
     /*
-    Hai Row ID này không suy ra được từ dữ liệu Maven. Chúng đến từ khảo sát Day 1 (profiling 6.8).
-    Điều kiện repeat_no > 1 bảo đảm cờ chỉ bật khi dòng thật sự là dòng dư.
+    These two Row IDs cannot be derived from the Maven data. They come from the Day 1 survey (profiling 6.8).
+    The condition repeat_no > 1 ensures that the flag is set only on a genuine surplus row.
     */
     CASE WHEN n.repeat_no > 1 AND n.[Row ID] IN (392, 1700) THEN 1 ELSE 0 END
 FROM numbered AS n
@@ -181,9 +181,9 @@ LEFT JOIN stg.Candy_Products AS p
     ON p.[Product ID] = n.[Product ID];
 
 /* ===========================================================================
-   BƯỚC 4. KIỂM TRA TRƯỚC KHI COMMIT
-   expected_value là giá trị ở stg (trước khi làm sạch) hoặc số đã chốt ở Day 1.
-   actual_value là giá trị ở clean (sau khi làm sạch).
+   STEP 4. CHECKS BEFORE COMMIT
+   expected_value is the value in stg (before cleaning) or a figure confirmed on Day 1.
+   actual_value is the value in clean (after cleaning).
 =========================================================================== */
 DROP TABLE IF EXISTS #cleaning_checks;
 CREATE TABLE #cleaning_checks (
@@ -194,7 +194,7 @@ CREATE TABLE #cleaning_checks (
     status AS CASE WHEN actual_value = expected_value THEN 'PASS' ELSE 'FAIL' END
 );
 
-/* 4.1 Số dòng và số tổng, trước và sau. */
+/* 4.1 Row counts and totals, before and after. */
 INSERT INTO #cleaning_checks (check_name, expected_value, actual_value)
 SELECT c.check_name, c.before_value, c.after_value
 FROM (SELECT COUNT(*) AS n, SUM([Sales]) AS sales, SUM([Cost]) AS cost, SUM([Units]) AS units, SUM([Gross Profit]) AS gp FROM stg.Candy_Sales) AS b
@@ -217,8 +217,8 @@ UNION ALL
 SELECT 'Targets: total Target, before and after', (SELECT CAST(SUM([Target]) AS VARCHAR(30)) FROM stg.Candy_Targets), (SELECT CAST(SUM([Target]) AS VARCHAR(30)) FROM clean.Candy_Targets);
 
 /*
-4.2 So từng giá trị nguồn. EXCEPT trả về các dòng có ở stg mà không có y hệt ở clean.
-Vì Row ID duy nhất và số dòng bằng nhau, kết quả 0 nghĩa là không giá trị nào bị đổi.
+4.2 Compare every source value. EXCEPT returns rows of stg that have no identical row in clean.
+Row ID is unique and the row counts are equal, so a result of 0 means that no value was changed.
 */
 INSERT INTO #cleaning_checks (check_name, expected_value, actual_value)
 SELECT 'Sales: rows with any changed source value', '0', CAST(COUNT(*) AS VARCHAR(30))
@@ -263,7 +263,7 @@ FROM (
     SELECT [Division], [Target] FROM clean.Candy_Targets
 ) AS changed_rows;
 
-/* 4.3 Khóa và toàn vẹn tham chiếu. Khóa ngoại phải ở trạng thái được tin cậy (đã kiểm tra mọi dòng). */
+/* 4.3 Keys and referential integrity. Foreign keys must be trusted (every row has been checked). */
 INSERT INTO #cleaning_checks (check_name, expected_value, actual_value)
 SELECT 'Primary keys in clean', '4', CAST(COUNT(*) AS VARCHAR(30))
 FROM sys.key_constraints WHERE type = 'PK' AND schema_id = SCHEMA_ID(N'clean') AND name LIKE 'PK[_]clean[_]Candy[_]%'
@@ -281,7 +281,7 @@ INNER JOIN clean.Candy_Products AS p ON p.[Product ID] = s.[Product ID]
 INNER JOIN clean.Candy_Factories AS f ON f.[Factory] = p.[Factory]
 INNER JOIN clean.Candy_Targets AS t ON t.[Division] = p.[Division] AND t.[Target Year] = 2024;
 
-/* 4.4 Division chuẩn, khóa đơn hàng và các cờ. */
+/* 4.4 Standard Division, order key and flags. */
 INSERT INTO #cleaning_checks (check_name, expected_value, actual_value)
 SELECT c.check_name, c.expected_value, CAST(c.actual_value AS VARCHAR(30))
 FROM (
@@ -315,9 +315,9 @@ CROSS APPLY (VALUES
 ) AS c (check_name, expected_value, actual_value)
 UNION ALL
 /*
-Đối soát khóa suy luận với khóa kết hợp. Quan hệ là một-một khi cả ba số bằng nhau: số khóa suy luận
-(ở trên), số khóa kết hợp và số cặp hai khóa. Thiếu số khóa kết hợp thì chỉ biết mỗi khóa suy luận ứng với
-một khóa kết hợp, chưa biết chiều ngược lại.
+Reconcile the inferred key with the composite key. The relationship is one-to-one when three numbers are equal: inferred keys
+(above), composite keys and pairs of the two keys. Without the number of composite keys, we would only know that each
+inferred key matches one composite key, not the reverse.
 */
 SELECT 'Distinct Country + Customer ID + Order Date', '5111', CAST(COUNT(*) AS VARCHAR(30))
 FROM (SELECT DISTINCT [Country/Region], [Customer ID], [Order Date] FROM clean.Candy_Sales) AS composite_keys
@@ -325,7 +325,7 @@ UNION ALL
 SELECT 'Distinct pairs: order key and Country + Customer ID + Order Date', '5111', CAST(COUNT(*) AS VARCHAR(30))
 FROM (SELECT DISTINCT [Inferred Order Key], [Country/Region], [Customer ID], [Order Date] FROM clean.Candy_Sales) AS key_pairs;
 
-/* KẾT QUẢ 1. Bảng kiểm tra trước và sau khi làm sạch. */
+/* RESULT 1. Checks before and after cleaning. */
 SELECT check_name, expected_value, actual_value, status FROM #cleaning_checks ORDER BY seq;
 
 IF EXISTS (SELECT 1 FROM #cleaning_checks WHERE status = 'FAIL')
@@ -335,14 +335,14 @@ COMMIT TRANSACTION;
 PRINT 'Data cleaning completed.';
 
 /* ===========================================================================
-   BƯỚC 5. SENSITIVITY ANALYSIS
-   Câu hỏi: nếu các dòng nghi trùng là lỗi, các KPI thay đổi bao nhiêu?
-   Kết quả chỉ đo mức ảnh hưởng. Lý do giữ các dòng này là chưa đủ bằng chứng xác định lỗi kỹ thuật (D2),
-   không phải vì KPI hay trạng thái chỉ tiêu ít thay đổi.
-       A  giữ toàn bộ dòng (bộ dữ liệu chính)
-       B  loại các dòng có Is Likely Technical Repeat = 1 (Row ID 392 và 1700, đều thuộc năm 2021)
-       C  loại các dòng có Is Surplus Repeat = 1
-   Các kịch bản chỉ nằm trong bảng tạm. clean.Candy_Sales không đổi.
+   STEP 5. SENSITIVITY ANALYSIS
+   Question: if the suspected repeats were errors, how much would the KPIs change?
+   The results only measure the impact. The rows are kept because there is not enough evidence of a technical error (D2),
+   not because the KPIs or the target status change little.
+       A  keep all rows (main data set)
+       B  exclude rows with Is Likely Technical Repeat = 1 (Row ID 392 and 1700, both in 2021)
+       C  exclude rows with Is Surplus Repeat = 1
+   The scenarios exist only in temporary tables. clean.Candy_Sales does not change.
 =========================================================================== */
 DROP TABLE IF EXISTS #scenario_sales;
 SELECT
@@ -356,9 +356,9 @@ WHERE c.scenario = 'A'
    OR (c.scenario = 'C' AND s.[Is Surplus Repeat] = 0);
 
 /*
-KẾT QUẢ 2. KPI theo kịch bản và kỳ, kèm chênh lệch so với kịch bản A.
-kpi được nối với chính nó: k là kịch bản đang xét, a là kịch bản A của cùng kỳ.
-Biên lợi nhuận và AOV tính lại từ số tổng, không lấy trung bình.
+RESULT 2. KPIs by scenario and period, with the difference from scenario A.
+kpi is joined to itself: k is the scenario being viewed, a is scenario A for the same period.
+Margin and AOV are recalculated from totals, not averaged.
 */
 WITH kpi AS (
     SELECT
@@ -389,8 +389,8 @@ INNER JOIN kpi AS a ON a.period = k.period AND a.scenario = 'A'
 ORDER BY CASE WHEN k.period = 'All' THEN 0 ELSE 1 END, k.period, k.scenario;
 
 /*
-KẾT QUẢ 3. Mức hoàn thành chỉ tiêu, chỉ cho năm 2024, ở cấp Division và toàn công ty (B6).
-Tổng hợp Sales về cấp Division TRƯỚC khi nối với Targets, để chỉ tiêu không bị lặp theo dòng bán hàng.
+RESULT 3. Target achievement, for 2024 only, by Division and for the whole company (B6).
+Sales are aggregated to Division level BEFORE joining Targets, so that a target is not repeated for each sales row.
 */
 WITH actuals AS (
     SELECT scenario, division, SUM(sales) AS actual_sales

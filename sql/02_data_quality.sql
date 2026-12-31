@@ -1,26 +1,26 @@
 ﻿/*
 02_data_quality.sql
-Day 2.2 - Đánh giá chất lượng dữ liệu trong FMCG_Sales, schema stg.
+Day 2.2 - Assess the quality of the data in FMCG_Sales, schema stg.
 
-Script CHỈ ĐỌC các bảng stg. Kết quả ghi vào bảng tạm (#), tự mất khi đóng kết nối.
-Chạy sau 01_create_tables.sql. Không cần bật SQLCMD Mode.
+The script ONLY READS the stg tables. Results go to temporary tables (#), which disappear when the connection closes.
+Run it after 01_create_tables.sql. SQLCMD Mode is not needed.
 
-CÁCH CHẠY
-- SSMS: mở tệp và nhấn Execute.
+HOW TO RUN
+- SSMS: open the file and click Execute.
 - PowerShell: sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\02_data_quality.sql
 
-CÁCH ĐỌC KẾT QUẢ
-check_type cho biết bản chất của phép kiểm tra, status là kết luận sau khi so kỳ vọng với thực tế.
+HOW TO READ THE RESULTS
+check_type is the nature of a check. status is the conclusion after comparing the expected and actual values.
 
-    check_type   Khớp kỳ vọng   Lệch kỳ vọng   Ý nghĩa
-    RULE         PASS           ERROR          Quy tắc bắt buộc. Lệch là lỗi dữ liệu, phải xử lý trước khi đi tiếp.
-    REFERENCE    PASS           INVESTIGATE    Số liệu Day 1. Lệch thì điều tra, không sửa kỳ vọng cho khớp.
-    WARNING      WARNING        INVESTIGATE    Bất thường đã biết, cần xử lý hoặc theo dõi ở bước sau.
-    ACCEPTED     ACCEPTED       INVESTIGATE    Hạn chế đã được chấp nhận ở Day 1, chỉ giới hạn cách dùng dữ liệu.
+    check_type   As expected    Different      Meaning
+    RULE         PASS           ERROR          Mandatory rule. A difference is a data error to resolve before moving on.
+    REFERENCE    PASS           INVESTIGATE    Day 1 figure. Investigate a difference, do not change the expected value to fit.
+    WARNING      WARNING        INVESTIGATE    Known anomaly to handle or monitor in a later step.
+    ACCEPTED     ACCEPTED       INVESTIGATE    Limitation accepted on Day 1. It only restricts how the data is used.
 
-Giá trị kỳ vọng lấy từ docs/data_profiling.md và docs/kpi_definitions.md. Cột basis ghi mục hoặc mã quyết định.
+Expected values come from docs/data_profiling.md and docs/kpi_definitions.md. The basis column gives the section or decision code.
 
-Thông báo "Null value is eliminated by an aggregate" là bình thường: các hàm đếm có chủ ý bỏ qua NULL.
+The message "Null value is eliminated by an aggregate" is normal: the counts skip NULL on purpose.
 */
 
 USE FMCG_Sales;
@@ -34,8 +34,8 @@ IF OBJECT_ID(N'stg.Candy_Sales') IS NULL
     THROW 50010, 'Staging tables not found. Run 01_create_tables.sql first.', 1;
 
 /* ---------------------------------------------------------------------------
-   Bảng tạm ghi kết quả. status là cột tính toán, nên quy tắc phân loại nằm ở đúng một chỗ.
-   Giá trị lưu dạng chuỗi để chứa được cả số đếm, số tiền và ngày.
+   Temporary table for the results. status is a computed column, so the classification rule lives in one place.
+   Values are stored as text to hold counts, amounts and dates.
 --------------------------------------------------------------------------- */
 DROP TABLE IF EXISTS #dq;
 CREATE TABLE #dq (
@@ -55,8 +55,8 @@ CREATE TABLE #dq (
 );
 
 /* ===========================================================================
-   NHÓM 1. SỐ DÒNG VÀ CẤU TRÚC
-   Mục đích: chắc chắn dữ liệu trong SQL Server vẫn đủ và đúng thiết kế trước khi kiểm tra nội dung.
+   GROUP 1. ROW COUNTS AND STRUCTURE
+   Purpose: confirm that the data in SQL Server is complete and matches the design before checking its content.
 =========================================================================== */
 INSERT INTO #dq (check_id, check_name, check_type, expected_value, actual_value, basis)
 SELECT '1.1', 'Candy_Sales rows',     'RULE', '10194', CAST(COUNT(*) AS VARCHAR(30)), 'profiling 1' FROM stg.Candy_Sales
@@ -67,7 +67,7 @@ SELECT '1.3', 'Candy_Factories rows', 'RULE', '5',     CAST(COUNT(*) AS VARCHAR(
 UNION ALL
 SELECT '1.4', 'Candy_Targets rows',   'RULE', '3',     CAST(COUNT(*) AS VARCHAR(30)), 'profiling 1' FROM stg.Candy_Targets;
 
-/* So cấu trúc thật với thiết kế. FULL OUTER JOIN bắt được cả cột thiếu, cột thừa lẫn sai kiểu. */
+/* Compare the real structure with the design. FULL OUTER JOIN catches missing columns, extra columns and wrong types. */
 WITH expected AS (
     SELECT * FROM (VALUES
         ('Candy_Sales', 'Row ID', 'int'),            ('Candy_Sales', 'Order ID', 'varchar(40)'),
@@ -107,9 +107,9 @@ FULL OUTER JOIN actual AS a
 WHERE e.column_name IS NULL OR a.column_name IS NULL OR a.data_type <> e.data_type;
 
 /* ===========================================================================
-   NHÓM 2. NULL, CHUỖI RỖNG VÀ KHÓA
-   Mục đích: mọi cột đều đủ giá trị, và mỗi khóa nghiệp vụ xác định đúng một dòng.
-   CROSS APPLY (VALUES ...) xoay các cột thành dòng, nên một truy vấn kiểm tra được mọi cột của bảng.
+   GROUP 2. NULLS, EMPTY STRINGS AND KEYS
+   Purpose: every column is fully populated, and each business key identifies exactly one row.
+   CROSS APPLY (VALUES ...) turns columns into rows, so one query checks every column of a table.
 =========================================================================== */
 DROP TABLE IF EXISTS #column_values;
 CREATE TABLE #column_values (
@@ -157,9 +157,9 @@ CROSS APPLY (VALUES
 ) AS v (column_name, column_value);
 
 /*
-DATALENGTH đếm cả khoảng trắng cuối, còn LEN bỏ qua, nên phải dùng DATALENGTH để tìm khoảng trắng thừa.
-Database so sánh chuỗi không phân biệt hoa thường. COLLATE ..._BIN2 so từng ký tự, nên lộ ra
-các giá trị chỉ khác nhau cách viết hoa.
+DATALENGTH counts trailing spaces and LEN ignores them, so DATALENGTH is needed to find extra spaces.
+The database compares text without case sensitivity. COLLATE ..._BIN2 compares character by character, which reveals
+values that differ only in letter case.
 */
 WITH column_profile AS (
     SELECT
@@ -191,7 +191,7 @@ CROSS APPLY (VALUES
     ('2.6', 'Values that differ only by letter case',               '0',  t.case_variants)
 ) AS c (check_id, check_name, expected_value, actual_value);
 
-/* Khóa duy nhất: số dòng trừ số giá trị phân biệt phải bằng 0. */
+/* Unique key: the row count minus the number of distinct values must be 0. */
 INSERT INTO #dq (check_id, check_name, check_type, expected_value, actual_value, basis)
 SELECT '2.7', 'Row ID: surplus rows per key', 'RULE', '0', CAST(COUNT(*) - COUNT(DISTINCT [Row ID]) AS VARCHAR(30)), 'profiling 4' FROM stg.Candy_Sales
 UNION ALL
@@ -210,9 +210,9 @@ WHERE [Ship Mode] NOT IN ('Standard Class', 'Second Class', 'First Class', 'Same
    OR [Region] NOT IN ('Pacific', 'Atlantic', 'Interior', 'Gulf');
 
 /* ===========================================================================
-   NHÓM 3. DÒNG TRÙNG
-   Trùng toàn bộ (cả Row ID) là lỗi. Trùng nội dung khi bỏ Row ID chỉ là NGHI trùng: hai dòng của
-   cùng một đơn có thể cùng sản phẩm và cùng số lượng. Quyết định D2 giữ 313 dòng này.
+   GROUP 3. REPEATED ROWS
+   A fully repeated row (including Row ID) is an error. Rows that repeat only when Row ID is ignored are SUSPECTED repeats:
+   two rows of one order can have the same product and the same quantity. Decision D2 keeps these 313 rows.
 =========================================================================== */
 WITH full_duplicates AS (
     SELECT COUNT(*) - 1 AS surplus_rows
@@ -234,8 +234,8 @@ SELECT '3.1', 'Fully duplicated rows, all four tables', 'RULE', '0', CAST(SUM(su
 FROM full_duplicates;
 
 /*
-Đánh số các dòng giống nhau ở 17 cột ngoài Row ID.
-copy_no = 1 là dòng đầu tiên, copy_no > 1 là dòng dư. copies là số dòng của cả nhóm.
+Number the rows that are identical in the 17 columns other than Row ID.
+copy_no = 1 is the first row, copy_no > 1 is a surplus row. copies is the number of rows in the group.
 */
 DROP TABLE IF EXISTS #repeated_content;
 SELECT
@@ -277,9 +277,9 @@ CROSS APPLY (VALUES
 ) AS c (check_id, check_name, check_type, expected_value, actual_value, basis);
 
 /* ===========================================================================
-   NHÓM 4. TOÀN VẸN THAM CHIẾU
-   Mục đích: mọi mã ở bảng con có trong bảng cha, và phép nối không làm nhân dòng.
-   NOT EXISTS an toàn hơn NOT IN, vì NOT IN trả về rỗng nếu danh sách có NULL.
+   GROUP 4. REFERENTIAL INTEGRITY
+   Purpose: every code in a child table exists in its parent table, and joins do not multiply rows.
+   NOT EXISTS is safer than NOT IN, because NOT IN returns nothing when the list contains NULL.
 =========================================================================== */
 INSERT INTO #dq (check_id, check_name, check_type, expected_value, actual_value, basis)
 SELECT '4.1', 'Sales rows without a product', 'RULE', '0', CAST(COUNT(*) AS VARCHAR(30)), 'profiling 4'
@@ -313,7 +313,7 @@ WHERE NOT EXISTS (
     WHERE s.[Product ID] = p.[Product ID] AND s.[Order Date] >= '2024-01-01' AND s.[Order Date] < '2025-01-01'
 )
 UNION ALL
-/* Nối theo khóa cha duy nhất thì số dòng và tổng Sales phải giữ nguyên. */
+/* Joining on a unique parent key must keep the row count and total Sales unchanged. */
 SELECT '4.8', 'Rows after joining Sales, Products, Factories, Targets', 'RULE', '10194', CAST(COUNT(*) AS VARCHAR(30)), 'profiling 4'
 FROM stg.Candy_Sales AS s
 INNER JOIN stg.Candy_Products AS p ON p.[Product ID] = s.[Product ID]
@@ -321,8 +321,8 @@ INNER JOIN stg.Candy_Factories AS f ON f.[Factory] = p.[Factory]
 INNER JOIN stg.Candy_Targets AS t ON t.[Division] = p.[Division];
 
 /* ===========================================================================
-   NHÓM 5. DIVISION VÀ PRODUCT NAME GIỮA SALES VÀ PRODUCTS
-   Quyết định D4: Division chuẩn lấy từ Products, Division gốc của Sales giữ lại để đối soát.
+   GROUP 5. DIVISION AND PRODUCT NAME IN SALES AND PRODUCTS
+   Decision D4: the standard Division comes from Products. The original Division of Sales is kept for reconciliation.
 =========================================================================== */
 WITH compared AS (
     SELECT
@@ -355,10 +355,10 @@ CROSS APPLY (VALUES
 ) AS c (check_id, check_name, check_type, expected_value, actual_value, basis);
 
 /* ===========================================================================
-   NHÓM 6. SỐ TIỀN VÀ SỐ LƯỢNG
-   Mục đích: giá trị dương và tính lại được từ giá, chi phí trong danh mục.
-   Các cột là DECIMAL nên so sánh bằng nhau là chính xác, không cần sai số cho phép.
-   So sánh với NULL không trả về đúng hay sai, nên các phép này dựa vào kết quả nhóm 2 là không có NULL.
+   GROUP 6. AMOUNTS AND QUANTITIES
+   Purpose: values are positive and can be recalculated from the catalog price and cost.
+   The columns are DECIMAL, so equality comparisons are exact and need no tolerance.
+   A comparison with NULL is neither true nor false, so these checks rely on group 2 finding no NULL.
 =========================================================================== */
 WITH totals AS (
     SELECT
@@ -389,9 +389,9 @@ FROM stg.Candy_Products
 WHERE [Unit Cost] <= 0 OR [Unit Price] <= [Unit Cost];
 
 /* ===========================================================================
-   NHÓM 7. NGÀY VÀ MÃ BƯU CHÍNH
-   Order Date là trục thời gian. Ship Date giữ lại nhưng không dùng (D1).
-   Postal Code phải giữ số 0 đầu: mã Hoa Kỳ có đúng 5 chữ số, mã Canada có dạng chữ-số-chữ.
+   GROUP 7. DATES AND POSTAL CODES
+   Order Date is the time axis. Ship Date is kept but not used (D1).
+   Postal Code must keep leading zeros: US codes have exactly 5 digits, Canadian codes follow letter-digit-letter.
 =========================================================================== */
 WITH totals AS (
     SELECT
@@ -427,11 +427,11 @@ CROSS APPLY (VALUES
 ) AS c (check_id, check_name, check_type, expected_value, actual_value, basis);
 
 /* ===========================================================================
-   NHÓM 8. ORDER ID VÀ KHÓA ĐƠN HÀNG SUY LUẬN
-   Order ID có dạng <US|CA>-<năm>-<Customer ID>-<Product ID>, nên mỗi mã chỉ gắn với một sản phẩm.
-   Khóa suy luận (D3) = Order ID bỏ phần -<Product ID> ở cuối.
-   Đối soát bằng khóa kết hợp Country + Customer ID + Order Date, không phụ thuộc vào việc cắt chuỗi.
-   Khóa ở đây chỉ nằm trong bảng tạm để kiểm tra, chưa phải cột chính thức của mô hình.
+   GROUP 8. ORDER ID AND INFERRED ORDER KEY
+   Order ID has the form <US|CA>-<year>-<Customer ID>-<Product ID>, so each value belongs to a single product.
+   Inferred key (D3) = Order ID without the trailing -<Product ID>.
+   It is cross-checked with the composite key Country + Customer ID + Order Date, which does not depend on splitting text.
+   The key exists only in a temporary table for checking. It is not yet a column of the model.
 =========================================================================== */
 DROP TABLE IF EXISTS #order_keys;
 SELECT
@@ -464,11 +464,11 @@ UNION ALL
 SELECT '8.6', 'Distinct Country + Customer ID + Order Date', 'REFERENCE', '5111', CAST(COUNT(*) AS VARCHAR(30)), 'profiling 6.5'
 FROM (SELECT DISTINCT [Country/Region], [Customer ID], [Order Date] FROM #order_keys) AS composite_keys
 UNION ALL
-/* Hai khóa và cặp khóa cùng có 5.111 giá trị: mỗi khóa này ứng với đúng một khóa kia. */
+/* Both keys and the pair of keys have 5,111 values: each value of one key matches exactly one value of the other. */
 SELECT '8.7', 'Distinct pairs of the two keys (same = one-to-one)', 'REFERENCE', '5111', CAST(COUNT(*) AS VARCHAR(30)), 'profiling 6.5'
 FROM (SELECT DISTINCT inferred_order_key, [Country/Region], [Customer ID], [Order Date] FROM #order_keys) AS key_pairs;
 
-/* Trong một đơn, các thuộc tính cấp đơn hàng phải giống nhau trên mọi dòng. */
+/* Within one order, order-level attributes must be the same on every row. */
 WITH order_profile AS (
     SELECT
         inferred_order_key,
@@ -495,9 +495,9 @@ FROM (
 ) AS repeated_customers;
 
 /* ===========================================================================
-   NHÓM 9. CHỈ TIÊU
-   Mục đích: mỗi Division có đúng một chỉ tiêu, và tập Division khớp với danh mục sản phẩm.
-   Nguồn không có cột năm. Năm 2024 lấy từ từ điển gốc của Maven (A1).
+   GROUP 9. TARGETS
+   Purpose: each Division has exactly one target, and the set of Divisions matches the product catalog.
+   The source has no year column. The year 2024 comes from the original Maven data dictionary (A1).
 =========================================================================== */
 INSERT INTO #dq (check_id, check_name, check_type, expected_value, actual_value, basis)
 SELECT '9.1', 'Targets.Division: surplus rows per key', 'RULE', '0', CAST(COUNT(*) - COUNT(DISTINCT [Division]) AS VARCHAR(30)), 'profiling 4' FROM stg.Candy_Targets
@@ -522,9 +522,9 @@ FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = 'Candy_Targets' AND COLUMN_NAME NOT IN ('Division', 'Target');
 
 /* ===========================================================================
-   NHÓM 10. ĐỐI CHIẾU SỐ TỔNG VỚI DAY 1
-   Day 1 tính từ CSV bằng Python, script này tính từ SQL Server. Hai cách độc lập phải ra cùng số.
-   GROUPING SETS cho cả bốn năm và dòng tổng trong một truy vấn.
+   GROUP 10. TOTALS COMPARED WITH DAY 1
+   Day 1 used Python on the CSV files, this script uses SQL Server. Two independent methods must give the same figures.
+   GROUPING SETS returns the four years and the grand total in one query.
 =========================================================================== */
 WITH yearly AS (
     SELECT
@@ -566,7 +566,7 @@ CROSS APPLY (VALUES
 ) AS c (m, metric, expected_value, actual_value)
 ORDER BY e.n, c.m;
 
-/* Doanh số và số dòng 2024 theo Division chuẩn (Products), cùng tổng Cost và AOV toàn kỳ. */
+/* Sales and row counts of 2024 by standard Division (Products), plus total Cost and AOV for the whole period. */
 WITH division_2024 AS (
     SELECT p.[Division], COUNT(*) AS sales_lines, SUM(s.[Sales]) AS total_sales
     FROM stg.Candy_Sales AS s
@@ -586,18 +586,18 @@ FROM (VALUES
 ) AS c (check_id, check_name, expected_value, actual_value);
 
 /* ===========================================================================
-   KẾT QUẢ 1. Số phép kiểm tra theo kết luận.
-   KẾT QUẢ 2. Toàn bộ phép kiểm tra.
+   RESULT 1. Number of checks by conclusion.
+   RESULT 2. All checks.
 =========================================================================== */
 SELECT status, COUNT(*) AS checks FROM #dq GROUP BY status ORDER BY status;
 
 SELECT check_id, check_name, check_type, expected_value, actual_value, status, basis FROM #dq ORDER BY seq;
 
 /* ===========================================================================
-   CHI TIẾT. Các bản ghi đứng sau những cảnh báo và hạn chế ở trên.
+   DETAILS. The records behind the warnings and limitations above.
 =========================================================================== */
 
-/* Chi tiết A (3.2-3.3). Dòng nghi trùng tập trung ở sản phẩm nào. */
+/* Detail A (3.2-3.3). Products in which the suspected repeats are concentrated. */
 SELECT
     [Product Name],
     COUNT(*) AS sales_lines,
@@ -608,13 +608,13 @@ GROUP BY [Product Name]
 HAVING SUM(CASE WHEN copy_no > 1 THEN 1 ELSE 0 END) > 0
 ORDER BY surplus_rows DESC;
 
-/* Chi tiết B (3.6). Hai nhóm có thể lặp thật. */
+/* Detail B (3.6). Two groups that may be true repeats. */
 SELECT [Row ID], [Order ID], [Order Date], [Product Name], [Units], copy_no, copies
 FROM #repeated_content
 WHERE [Row ID] IN (391, 392, 1699, 1700)
 ORDER BY [Row ID];
 
-/* Chi tiết C (5.2). Sáu dòng có Division khác danh mục. */
+/* Detail C (5.2). Six rows whose Division differs from the catalog. */
 SELECT
     s.[Row ID], s.[Order Date], s.[Product ID], s.[Product Name],
     s.[Division] AS sales_division, p.[Division] AS products_division, s.[Sales]
@@ -623,7 +623,7 @@ INNER JOIN stg.Candy_Products AS p ON p.[Product ID] = s.[Product ID]
 WHERE s.[Division] <> p.[Division]
 ORDER BY s.[Row ID];
 
-/* Chi tiết D (7.5-7.7). Khoảng cách ngày gửi theo phương thức giao. */
+/* Detail D (7.5-7.7). Days between order and shipment, by ship mode. */
 SELECT
     [Ship Mode],
     COUNT(*) AS sales_lines,
@@ -633,7 +633,7 @@ FROM stg.Candy_Sales
 GROUP BY [Ship Mode]
 ORDER BY min_gap_days, max_gap_days;
 
-/* Chi tiết E (8.9). Hai đơn có cả Calgary và Edmonton. */
+/* Detail E (8.9). Two orders that contain both Calgary and Edmonton. */
 SELECT inferred_order_key, [Row ID], [City], [Postal Code], [Product ID], [Units]
 FROM #order_keys
 WHERE inferred_order_key IN (
@@ -642,8 +642,8 @@ WHERE inferred_order_key IN (
 ORDER BY inferred_order_key, [Row ID];
 
 /*
-Chi tiết F (nhóm 9). Vì sao không được nối chỉ tiêu vào từng dòng bán hàng rồi cộng.
-Chỉ tiêu có một dòng cho mỗi Division, còn Sales có nhiều dòng cho mỗi Division.
+Detail F (group 9). Why targets must not be joined to individual sales rows and then summed.
+Targets have one row per Division, while Sales have many rows per Division.
 */
 SELECT
     (SELECT SUM([Target]) FROM stg.Candy_Targets) AS correct_target,
@@ -652,7 +652,7 @@ FROM stg.Candy_Sales AS s
 INNER JOIN stg.Candy_Targets AS t ON t.[Division] = s.[Division]
 WHERE s.[Order Date] >= '2024-01-01' AND s.[Order Date] < '2025-01-01';
 
-/* Dừng với mã lỗi nếu có vấn đề chưa rõ, để không vô tình chạy tiếp sang bước làm sạch. */
+/* Stop with an error code when something is unexplained, so that the cleaning step is not run by accident. */
 IF EXISTS (SELECT 1 FROM #dq WHERE status IN ('ERROR', 'INVESTIGATE'))
     THROW 50011, 'Data quality checks found ERROR or INVESTIGATE results. Review them before Day 2.3.', 1;
 

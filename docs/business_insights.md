@@ -1,230 +1,232 @@
-# Nhận định kinh doanh — FMCG Sales Performance Analysis
+# Business Insights — FMCG Sales Performance Analysis
 
-**Dữ liệu:** US Candy Distributor, 10.194 dòng bán hàng tại Hoa Kỳ và Canada, theo ngày đặt hàng từ 2021 đến 2024. Kỳ chính là năm 2024, so với năm 2023. Nguồn không ghi loại tiền, nên số tiền không kèm ký hiệu.
+[Vietnamese version](business_insights_vi.md)
 
-## Tóm tắt
+**Data:** US Candy Distributor, 10,194 sales lines in the United States and Canada, by order date from 2021 to 2024. The main period is 2024, compared with 2023. The source does not state a currency, so amounts carry no symbol.
 
-| Số | Nhận định | Quyết định được hỗ trợ | Có thể làm ngay? |
+## Summary
+
+| No. | Insight | Decision it supports | Can it start now? |
 | ---: | --- | --- | --- |
-| 1 | Doanh số 2024 tăng cùng số đơn, còn giá trị mỗi đơn giảm nhẹ | Chọn chỉ số để theo dõi tăng trưởng | Có |
-| 2 | Trung bình một tháng trong nhóm tháng 9, 11 và 12 bán gấp hơn hai lần trung bình chín tháng còn lại, ở cả bốn năm | Lập kế hoạch hàng hóa và nhân lực theo tháng | Có, ở mức kế hoạch sơ bộ |
-| 3 | Pacific chiếm 44,15% mức tăng, còn Interior và Gulf tăng chậm hơn toàn công ty | Chọn khu vực cần xem lại trước | Cần thêm dữ liệu trước khi chuyển ngân sách |
-| 4 | Hơn 90% doanh số và lợi nhuận gộp đến từ năm sản phẩm Chocolate | Ưu tiên nguồn cung và kế hoạch dự phòng | Có, bắt đầu bằng việc rà soát |
-| 5 | Lickable Wallpaper có khoảng cách lợi nhuận giả định lớn nhất, nhưng chỉ bằng 1,50% lợi nhuận gộp công ty | Chọn nơi rà soát chi phí | Cần chi phí chi tiết trước khi đổi giá |
-| 6 | Công ty đạt chỉ tiêu, nhưng chỉ tiêu từng Division cách xa doanh số năm trước | Tìm hiểu cơ sở của chỉ tiêu trước khi dùng để đánh giá | Có, bắt đầu bằng việc hỏi người lập chỉ tiêu |
+| 1 | 2024 sales grew along with the number of orders, while value per order fell slightly | Which metrics to track for growth | Yes |
+| 2 | The average month in the September, November and December group sells more than twice the average of the other nine months, in all four years | Monthly planning of stock and staff | Yes, as a first draft of the plan |
+| 3 | Pacific accounts for 44.15% of the increase, while Interior and Gulf grew more slowly than the company | Which regions to review first | More data is needed before moving budget |
+| 4 | More than 90% of sales and gross profit come from five Chocolate products | Supply priorities and contingency planning | Yes, starting with a review |
+| 5 | Lickable Wallpaper has the largest hypothetical profit gap, but it equals only 1.50% of company gross profit | Where to review costs | Detailed costs are needed before changing prices |
+| 6 | The company met its target, but Division targets are far from the previous year's sales | Understand the basis of the targets before using them to judge results | Yes, by asking whoever set the targets |
 
-## Cách đọc
+## How to read this document
 
-- **Mã truy vấn.** Q1–Q11 là bảng kết quả của [05_data_analysis.sql](../sql/05_data_analysis.sql), I1–I6 và S1–S6 là bảng kết quả của [06_business_insights.sql](../sql/06_business_insights.sql). Mã nằm ở cột đầu của mỗi bảng.
-- **Kiểm chứng.** Số của Q1–Q11 đã được đối chiếu giữa SQL và Excel, và với Power BI khi báo cáo có số tương ứng. Số của I1–I6 và S1–S6 được tính lại độc lập từ CSV bằng [verify_insights.py](../scripts/validation/verify_insights.py). Kết quả nằm ở phần Day 6 của [data_validation.md](data_validation.md).
-- **Quan hệ giữa các con số.** Dữ liệu cho biết điều gì đã xảy ra, không cho biết nguyên nhân. Đề xuất hành động là gợi ý của người phân tích.
-- Các mã A, D và L là giả định, quyết định và hạn chế trong [data_profiling.md](data_profiling.md), mục 10.
+- **Query codes.** Q1–Q11 are result sets of [05_data_analysis.sql](../sql/05_data_analysis.sql). I1–I6 and S1–S6 are result sets of [06_business_insights.sql](../sql/06_business_insights.sql). The code is in the first column of each result set.
+- **Validation.** Figures from Q1–Q11 were reconciled between SQL and Excel, and with Power BI where the report has a matching figure. Figures from I1–I6 and S1–S6 are recalculated independently from the CSV files by [verify_insights.py](../scripts/validation/verify_insights.py). Results are in the Day 6 section of [data_validation.md](data_validation.md) (in Vietnamese).
+- **Relationships between figures.** The data shows what happened, not why. Recommended actions are the analyst's suggestions.
+- Codes A, D and L refer to assumptions, decisions and limitations in section 10 of [data_profiling.md](data_profiling.md) (in Vietnamese).
 
-## 1. Doanh số 2024 tăng cùng số đơn, còn giá trị mỗi đơn giảm nhẹ
+## 1. 2024 sales grew along with the number of orders, while value per order fell slightly
 
-**Thời gian:** 2024 so với 2023, có đối chiếu các năm trước. **Phạm vi:** toàn công ty. **Truy vấn:** Q1, Q4, I1.
+**Period:** 2024 compared with 2023, with earlier years for context. **Scope:** whole company. **Queries:** Q1, Q4, I1.
 
-**Số liệu**
+**Figures**
 
-- Doanh số tăng 27,43%, tương đương 10.108,79. Sản lượng tăng 27,14% và lợi nhuận gộp tăng 27,16%.
-- Số đơn ước tính tăng từ 1.340 lên 1.723 (28,58%). Giá trị mỗi đơn ước tính giảm từ 27,51 xuống 27,26 (−0,90%).
-- Tách mức tăng doanh số theo số học: phần của số đơn là +10.535,16, phần của giá trị mỗi đơn là −426,37. Năm 2023 cũng vậy, với +7.904,81 và −48,14.
-- Năm 2022 thì khác: phần của số đơn là +1.687,74 (số đơn tăng 5,83%) nhưng phần của giá trị mỗi đơn là −1.638,64 (giảm 5,35%). Doanh số chỉ tăng 0,17%.
+- Sales grew 27.43%, or 10,108.79. Units grew 27.14% and gross profit grew 27.16%.
+- Estimated orders rose from 1,340 to 1,723 (28.58%). Estimated value per order fell from 27.51 to 27.26 (−0.90%).
+- Splitting the increase arithmetically, the part from orders is +10,535.16 and the part from value per order is −426.37. The pattern was the same in 2023, with +7,904.81 and −48.14.
+- 2022 was different: the part from orders was +1,687.74 (orders grew 5.83%) but the part from value per order was −1,638.64 (down 5.35%). Sales grew only 0.17%.
 
-**Ý nghĩa.** Trong hai năm tăng trưởng gần nhất, giá trị mỗi đơn chưa đóng góp vào mức tăng. Nếu chỉ nhìn số đơn, công ty có thể bỏ sót một năm như 2022, khi số đơn tăng nhưng doanh số gần như đứng yên.
+**Business meaning.** In the last two years of growth, value per order did not contribute to the increase. By watching orders alone, the company could miss a year like 2022, when orders grew but sales barely moved.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Theo dõi số đơn và giá trị mỗi đơn cạnh nhau hằng quý. Khi số đơn tăng nhanh hơn doanh số, xem lại các đơn trong quý đó gồm những sản phẩm nào.
-2. Nếu muốn tăng giá trị mỗi đơn, thử trước ở quy mô nhỏ và có nhóm so sánh, ví dụ gợi ý mua kèm.
+1. Track orders and value per order side by side every quarter. When orders grow faster than sales, look at which products made up the orders of that quarter.
+2. To raise value per order, test on a small scale first with a comparison group, for example with add-on suggestions.
 
-**Dữ liệu cần bổ sung.** Mã khách hàng đáng tin cậy, mã đơn hàng chính thức, kênh bán và lịch khuyến mãi. Có các dữ liệu này mới biết đơn tăng do khách mới hay khách cũ.
+**Additional data needed.** Reliable customer IDs, official order numbers, sales channels and a promotion calendar. Only then is it possible to tell whether orders grew from new or existing customers.
 
-**Giới hạn.** Số đơn dựa trên khóa suy luận từ `Order ID`, không được nguồn xác nhận (A6, L3). `Customer ID` không đủ tin cậy để phân tích khách hàng (L4).
+**Limitations.** Orders rely on a key inferred from `Order ID` that the source does not confirm (A6, L3). `Customer ID` is not reliable enough for customer analysis (L4).
 
-## 2. Tháng 9, 11 và 12 là nhóm tháng cao điểm ở cả bốn năm
+## 2. September, November and December are the peak months in all four years
 
-**Thời gian:** 48 tháng, từ 2021 đến 2024. **Phạm vi:** toàn công ty. **Truy vấn:** Q2a, I2.
+**Period:** 48 months, from 2021 to 2024. **Scope:** whole company. **Queries:** Q2a, I2.
 
-**Số liệu**
+**Figures**
 
-Mọi phép so sánh đều nằm trong cùng một năm dương lịch, rồi mới xem mẫu có lặp lại giữa các năm hay không.
+Every comparison stays within one calendar year. Only then is the pattern checked across years.
 
-| Chỉ số | Cách tính | Kết quả của bốn năm |
+| Metric | Calculation | Result over four years |
 | --- | --- | --- |
-| Cao hơn trung bình tháng | Doanh số của tháng so với doanh số cả năm chia 12 | Tháng 9, 11 và 12: 4/4 năm. Tháng 10: 2/4 năm |
-| Tỷ trọng doanh số | Doanh số ba tháng chia doanh số cả năm | 42,30–45,15% |
-| Tỷ trọng sản lượng | Số đơn vị của ba tháng chia số đơn vị cả năm | 41,98–45,05% |
-| Tỷ lệ cao điểm | Doanh số trung bình một tháng của ba tháng này chia doanh số trung bình một tháng của chín tháng còn lại | 2,20–2,47 lần |
+| Above the monthly average | Sales of the month compared with sales of the year divided by 12 | September, November and December: 4/4 years. October: 2/4 years |
+| Sales share | Sales of the three months divided by sales of the year | 42.30–45.15% |
+| Units share | Units of the three months divided by units of the year | 41.98–45.05% |
+| Peak ratio | Average monthly sales of these three months divided by average monthly sales of the other nine | 2.20–2.47 times |
 
-- Tháng 2 thấp nhất và tháng 1 thấp nhì trong năm, ở cả bốn năm.
-- Riêng năm 2024, ba tháng bán 5.347 đơn vị, bằng 41,98% sản lượng cả năm.
-- Tỷ lệ cao điểm là trung bình của cả nhóm. Con số này không có nghĩa là mỗi tháng trong nhóm đều gấp hơn hai lần từng tháng còn lại.
+- February is the lowest month and January the second lowest, in all four years.
+- In 2024 alone, the three months sold 5,347 units, or 41.98% of the units of the year.
+- The peak ratio is an average for the group. It does not mean that each month in the group sells more than twice each of the other months.
 
-**Ý nghĩa.** Nếu mẫu này tiếp tục, kế hoạch chia đều theo 12 tháng sẽ thấp hơn nhu cầu ở ba tháng cao điểm và cao hơn ở tháng 1, tháng 2. So một tháng với tháng liền trước cũng dễ hiểu sai, vì mức chênh có thể chỉ là mùa vụ.
+**Business meaning.** If the pattern continues, a plan split evenly over 12 months would be below demand in the three peak months and above it in January and February. Comparing a month with the month before is also misleading, because the difference may only be seasonal.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Lập kế hoạch hàng hóa và nhân lực theo từng tháng. Dùng khoảng 2,2–2,5 lần mức trung bình của chín tháng còn lại làm điểm bắt đầu cho tháng 9, 11 và 12, rồi điều chỉnh theo tồn kho và năng lực thực tế.
-2. Lập kế hoạch riêng cho tháng 10, không gộp chung với hai tháng sau.
-3. Đánh giá kết quả hằng tháng bằng cách so với cùng tháng năm trước.
+1. Plan stock and staff month by month. Use about 2.2–2.5 times the average of the other nine months as a starting point for September, November and December, then adjust for actual stock and capacity.
+2. Plan October separately instead of grouping it with the two months that follow.
+3. Judge monthly results against the same month of the previous year.
 
-**Dữ liệu cần bổ sung.** Tồn kho, số lần hết hàng, thời gian đặt và nhận hàng, năng lực kho và lịch khuyến mãi.
+**Additional data needed.** Stock levels, stockouts, lead times, warehouse capacity and a promotion calendar.
 
-**Giới hạn.** Tháng 9, 11 và 12 được chọn sau khi xem dữ liệu, vì cao hơn trung bình ở cả bốn năm. Mỗi tháng chỉ có bốn quan sát, nên đây là mô tả quá khứ, không phải dự báo. Nguồn không ghi lý do, nên không kết luận mẫu này do ngày lễ hay khuyến mãi. Thời gian là ngày đặt hàng, vì ngày gửi trong nguồn không dùng được (L1).
+**Limitations.** September, November and December were selected after looking at the data, because they are above average in all four years. Each month has only four observations, so this describes the past and is not a forecast. The source gives no reasons, so the pattern is not attributed to holidays or promotions. Time is based on the order date, because the ship date in the source is not usable (L1).
 
-## 3. Pacific chiếm 44,15% mức tăng, còn Interior và Gulf tăng chậm hơn toàn công ty
+## 3. Pacific accounts for 44.15% of the increase, while Interior and Gulf grew more slowly than the company
 
-**Thời gian:** 2024 so với 2023, có đối chiếu tỷ trọng từ 2021. **Phạm vi:** bốn khu vực, gồm Hoa Kỳ và Canada. **Truy vấn:** Q1, Q3a, Q3b, I3.
+**Period:** 2024 compared with 2023, with shares since 2021 for context. **Scope:** four regions, United States and Canada. **Queries:** Q1, Q3a, Q3b, I3.
 
-**Số liệu**
+**Figures**
 
-| Khu vực | Doanh số 2024 | Tăng so với 2023 | Phần trong mức tăng chung | So với nhịp tăng chung |
+| Region | 2024 sales | Growth vs 2023 | Share of company increase | Gap to company pace |
 | --- | ---: | ---: | ---: | ---: |
-| Pacific | 16.011,93 | 38,65% | 44,15% | +1.296,32 |
-| Atlantic | 13.477,66 | 25,26% | 26,89% | −232,54 |
-| Interior | 10.585,87 | 20,87% | 18,08% | −573,94 |
-| Gulf | 6.892,65 | 18,97% | 10,87% | −489,84 |
+| Pacific | 16,011.93 | 38.65% | 44.15% | +1,296.32 |
+| Atlantic | 13,477.66 | 25.26% | 26.89% | −232.54 |
+| Interior | 10,585.87 | 20.87% | 18.08% | −573.94 |
+| Gulf | 6,892.65 | 18.97% | 10.87% | −489.84 |
 
-Cột cuối là doanh số thực tế trừ đi mức khu vực sẽ đạt nếu tăng đúng 27,43% như toàn công ty.
+The last column is actual sales minus what the region would have sold if it had grown 27.43%, like the whole company.
 
-- **Gulf** tăng chậm nhất theo phần trăm, và tỷ trọng giảm liên tục từ 16,75% năm 2021 xuống 14,68% năm 2024.
-- **Interior** có khoảng cách lớn nhất tính bằng tiền, nhưng mới xuất hiện trong năm 2024. Năm 2023, khu vực này tăng mạnh nhất với 37,99%.
-- Mức tăng trong năm 2024 không đều. Interior tăng 102,98% ở Q1 nhưng chỉ 0,47% ở Q3. Gulf giảm 20,81% ở Q1 rồi tăng 52,44% ở Q4.
+- **Gulf** had the slowest percentage growth, and its share fell every year, from 16.75% in 2021 to 14.68% in 2024.
+- **Interior** has the largest gap in value, but the gap only appeared in 2024. In 2023 it was the fastest-growing region, at 37.99%.
+- Growth was uneven within 2024. Interior grew 102.98% in Q1 but only 0.47% in Q3. Gulf fell 20.81% in Q1 and then grew 52.44% in Q4.
 
-**Ý nghĩa.** Interior và Gulf đều chậm hơn nhịp chung, nhưng là hai tình huống khác nhau. Gulf giảm tỷ trọng qua nhiều năm, còn Interior chậm lại trong nửa sau của một năm. Vì vậy, một giải pháp chung cho cả hai khu vực có thể không phù hợp.
+**Business meaning.** Interior and Gulf are both behind the company pace, but they are different situations. Gulf has lost share over several years, while Interior slowed in the second half of one year. One solution for both regions may therefore not fit.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Với Gulf, xem lại độ phủ và kế hoạch bán hàng trong cả bốn năm.
-2. Với Interior, xem lại Q3 và Q4 năm 2024 để tìm hiểu vì sao nhịp tăng không giữ được như đầu năm.
-3. Chưa chuyển ngân sách giữa các khu vực chỉ dựa trên tốc độ tăng.
+1. For Gulf, review coverage and sales plans across all four years.
+2. For Interior, review Q3 and Q4 of 2024 to find out why the pace of the early part of the year did not continue.
+3. Do not move budget between regions based on growth rates alone.
 
-**Dữ liệu cần bổ sung.** Quy mô thị trường, chỉ tiêu và chi phí bán hàng theo khu vực, số nhân viên, kênh bán và số khách hàng đang mua.
+**Additional data needed.** Market size, targets and selling costs by region, number of salespeople, sales channels and number of active customers.
 
-**Giới hạn.** Tăng chậm hơn công ty không đồng nghĩa với hoạt động kém, vì không có quy mô thị trường để so. Theo quý, số dòng bán hàng của một khu vực khá ít (Gulf có 54 dòng ở Q1 năm 2024), nên phần trăm theo quý dễ biến động.
+**Limitations.** Growing more slowly than the company does not mean poor performance, because there is no market size to compare with. A region has few sales lines per quarter (Gulf had 54 in Q1 2024), so quarterly percentages move easily.
 
-## 4. Hơn 90% doanh số và lợi nhuận gộp đến từ năm sản phẩm Chocolate
+## 4. More than 90% of sales and gross profit come from five Chocolate products
 
-**Thời gian:** 2024, có đối chiếu mức tập trung từ 2021. **Phạm vi:** 15 sản phẩm trong danh mục. **Truy vấn:** Q5a, Q5b, Q8, I4.
+**Period:** 2024, with concentration since 2021 for context. **Scope:** 15 products in the catalog. **Queries:** Q5a, Q5b, Q8, I4.
 
-**Số liệu**
+**Figures**
 
-- Năm sản phẩm Chocolate chiếm 92,36% doanh số và 94,55% lợi nhuận gộp năm 2024. Trong bốn năm, tỷ trọng doanh số của nhóm luôn từ 91,03% đến 95,73%.
-- Nhóm này chiếm 90,88% mức tăng doanh số năm 2024.
-- Trong nhóm, không sản phẩm nào áp đảo. Tỷ trọng từng sản phẩm từ 16,56% đến 20,30%.
-- Theo danh mục, cả năm sản phẩm thuộc hai nhà máy: Lot's O' Nuts (53,43% doanh số) và Wicked Choccy's (38,93%).
-- Phép tính minh họa: nếu doanh số Chocolate giảm 10% và mọi thứ khác giữ nguyên, lợi nhuận gộp giảm 2.926,28, tức 9,45% của toàn công ty.
+- The five Chocolate products account for 92.36% of sales and 94.55% of gross profit in 2024. Over four years, their share of sales stayed between 91.03% and 95.73%.
+- The group accounts for 90.88% of the increase in sales in 2024.
+- No product dominates within the group. Each product has between 16.56% and 20.30% of sales.
+- According to the catalog, all five products belong to two factories: Lot's O' Nuts (53.43% of sales) and Wicked Choccy's (38.93%).
+- Illustration: if Chocolate sales fell 10% and everything else stayed the same, gross profit would fall by 2,926.28, or 9.45% of the company total.
 
-**Ý nghĩa.** Rủi ro nằm ở cả nhóm hàng và hai nhà máy, không nằm ở một sản phẩm. Mười sản phẩm còn lại chỉ chiếm 7,64% doanh số, nên khó bù nếu nhóm Chocolate giảm mạnh.
+**Business meaning.** The risk lies in the product group and its two factories, not in a single product. The other ten products make up only 7.64% of sales, so they could hardly offset a sharp fall in Chocolate.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Ưu tiên theo dõi hàng sẵn có cho năm sản phẩm này, nhất là trước tháng 9.
-2. Xác nhận hai nhà máy có phương án thay thế khi gián đoạn hay không.
-3. Hỏi rõ vai trò của mười sản phẩm còn lại trước khi quyết định mở rộng hoặc loại bỏ. Doanh số thấp chưa đủ để loại một sản phẩm.
+1. Give priority to monitoring the availability of these five products, especially before September.
+2. Confirm whether the two factories have a backup plan for disruptions.
+3. Clarify the role of the other ten products before deciding to expand or drop them. Low sales alone are not enough reason to drop a product.
 
-**Dữ liệu cần bổ sung.** Tồn kho và số lần hết hàng, sản lượng và công suất của từng nhà máy, nguồn nguyên liệu, số điểm bán của từng sản phẩm.
+**Additional data needed.** Stock levels and stockouts, output and capacity of each factory, sources of ingredients and number of outlets selling each product.
 
-**Giới hạn.** Nhà máy lấy từ danh mục sản phẩm, không phải từ dữ liệu sản xuất (A5). Nguồn không cho biết mười sản phẩm còn lại bán ít do nhu cầu, do phân phối hay do chủ đích. Trong đó, tám sản phẩm có dưới 30 dòng bán hàng năm 2024, nên không nhận định xu hướng của từng sản phẩm.
+**Limitations.** Factories come from the product catalog, not from production data (A5). The source does not say whether the other ten products sell little because of demand, distribution or intent. Eight of them have fewer than 30 sales lines in 2024, so no trend is reported for individual products.
 
-## 5. Lickable Wallpaper có khoảng cách lợi nhuận giả định lớn nhất, nhưng chỉ bằng 1,50% lợi nhuận gộp công ty
+## 5. Lickable Wallpaper has the largest hypothetical profit gap, but it equals only 1.50% of company gross profit
 
-**Thời gian:** 2024. Thay đổi của biên so với 2023. **Phạm vi:** chín sản phẩm có biên lợi nhuận gộp thấp hơn biên chung 65,90%. **Truy vấn:** Q5a, Q6, Q7a, Q7b, I5.
+**Period:** 2024. Margin change is measured against 2023. **Scope:** nine products with a gross profit margin below the overall margin of 65.90%. **Queries:** Q5a, Q6, Q7a, Q7b, I5.
 
-**Số liệu**
+**Figures**
 
-> **Khoảng cách lợi nhuận là một kịch bản giả định, không phải lợi nhuận thực tế đã mất.** Con số trả lời câu hỏi: nếu sản phẩm có biên bằng biên chung 65,90% và doanh số giữ nguyên, lợi nhuận gộp sẽ cao hơn bao nhiêu? Dữ liệu không cho biết mức biên này có đạt được hay không.
+> **The profit gap is a hypothetical scenario, not profit that was actually lost.** It answers one question: if the product had the overall margin of 65.90% and the same sales, how much higher would gross profit be? The data does not show whether that margin is achievable.
 
-Bốn sản phẩm có khoảng cách lớn nhất:
+The four products with the largest gaps:
 
-| Sản phẩm | Doanh số | Biên | Khoảng cách lợi nhuận (giả định) | Giá trị của 1 điểm phần trăm biên (giả định) |
+| Product | Sales | Margin | Profit gap (hypothetical) | Value of 1 percentage point of margin (hypothetical) |
 | --- | ---: | ---: | ---: | ---: |
-| Lickable Wallpaper | 2.920,00 | 50,00% | 464,21 | 29,20 |
-| Kazookles | 312,00 | 7,69% | 181,60 | 3,12 |
-| Milk Chocolate | 8.752,25 | 64,92% | 85,28 | 87,52 |
-| Triple Dazzle Caramel | 9.532,50 | 65,33% | 53,78 | 95,33 |
+| Lickable Wallpaper | 2,920.00 | 50.00% | 464.21 | 29.20 |
+| Kazookles | 312.00 | 7.69% | 181.60 | 3.12 |
+| Milk Chocolate | 8,752.25 | 64.92% | 85.28 | 87.52 |
+| Triple Dazzle Caramel | 9,532.50 | 65.33% | 53.78 | 95.33 |
 
-- Khoảng cách giả định của Lickable Wallpaper bằng 1,50% lợi nhuận gộp thực tế của toàn công ty, của Kazookles bằng 0,59%.
-- Lợi nhuận gộp thực tế của Lickable Wallpaper năm 2024 là 1.460,00.
-- Biên chung giảm 0,1390 điểm phần trăm so với năm 2023. Trong phép tách theo cơ cấu sản phẩm, Lickable Wallpaper là phần âm lớn nhất, với −0,1094 điểm, khi tỷ trọng tăng từ 5,53% lên 6,22%.
+- The hypothetical gap equals 1.50% of actual company gross profit for Lickable Wallpaper and 0.59% for Kazookles.
+- Actual gross profit of Lickable Wallpaper in 2024 is 1,460.00.
+- The overall margin fell 0.1390 percentage points from 2023. In the split by product mix, Lickable Wallpaper is the largest negative part, at −0.1094 points, as its share rose from 5.53% to 6.22%.
 
-**Ý nghĩa.** Có hai hướng khác nhau. Lickable Wallpaper có biên cách biên chung xa nhất trong các sản phẩm chiếm từ 1% doanh số trở lên. Với Milk Chocolate và Triple Dazzle Caramel, mỗi điểm phần trăm biên có giá trị gấp khoảng ba lần so với Lickable Wallpaper. Biên thấp cũng không phải lý do để ngừng bán: Lickable Wallpaper vẫn có lợi nhuận gộp dương.
+**Business meaning.** There are two different directions. Among products with at least 1% of sales, Lickable Wallpaper is the furthest below the overall margin. For Milk Chocolate and Triple Dazzle Caramel, each percentage point of margin is worth about three times as much as for Lickable Wallpaper. A low margin is not a reason to stop selling either: Lickable Wallpaper still has a positive gross profit.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Yêu cầu bảng chi phí chi tiết của Lickable Wallpaper trước, để biết giá vốn 10,00 trên giá bán 20,00 gồm những gì. Giá bán và giá vốn lấy từ danh mục sản phẩm.
-2. Kiểm tra giá bán 3,25 và giá vốn 3,00 của Kazookles có được nhập đúng không.
-3. Xem khả năng giảm chi phí ở Triple Dazzle Caramel và Milk Chocolate, vì mỗi điểm phần trăm biên ở đây có giá trị lớn hơn.
-4. Chưa tăng giá khi chưa thử ở quy mô nhỏ.
+1. Ask for the detailed costs of Lickable Wallpaper first, to see what makes up the unit cost of 10.00 on a price of 20.00. Prices and unit costs come from the product catalog.
+2. Check whether the price of 3.25 and the unit cost of 3.00 for Kazookles were entered correctly.
+3. Look for cost savings in Triple Dazzle Caramel and Milk Chocolate, because each percentage point of margin is worth more there.
+4. Do not raise prices before a small-scale test.
 
-**Dữ liệu cần bổ sung.** Chi phí sản xuất theo thành phần, lịch sử thay đổi giá, chiết khấu, chi phí vận chuyển và tiếp thị theo sản phẩm.
+**Additional data needed.** Production costs by component, price history, discounts, and shipping and marketing costs by product.
 
-**Giới hạn.** Lickable Wallpaper chỉ có 39 dòng bán hàng năm 2024 và Kazookles có 24 dòng. Lợi nhuận gộp chỉ trừ chi phí sản xuất (L5). Giá không đổi trong bốn năm, nên dữ liệu không cho biết khách hàng phản ứng thế nào khi đổi giá.
+**Limitations.** Lickable Wallpaper has only 39 sales lines in 2024 and Kazookles has 24. Gross profit subtracts production cost only (L5). Prices did not change over the four years, so the data does not show how customers would react to a price change.
 
-## 6. Công ty đạt chỉ tiêu, nhưng chỉ tiêu từng Division cách xa doanh số năm trước
+## 6. The company met its target, but Division targets are far from the previous year's sales
 
-**Thời gian:** 2024, so chỉ tiêu với doanh số 2023. **Phạm vi:** ba Division, gồm Hoa Kỳ và Canada. **Truy vấn:** Q9, Q11b, I6.
+**Period:** 2024, with targets compared with 2023 sales. **Scope:** three Divisions, United States and Canada. **Queries:** Q9, Q11b, I6.
 
-**Số liệu**
+**Figures**
 
-| | Doanh số 2023 | Chỉ tiêu 2024 | Chỉ tiêu so với 2023 | Doanh số 2024 | Hoàn thành |
+| | 2023 sales | 2024 target | Target vs 2023 | 2024 sales | Achievement |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chocolate | 34.193,38 | 27.000,00 | −21,04% | 43.379,96 | 160,67% |
-| Other | 2.480,50 | 3.000,00 | +20,94% | 3.470,75 | 115,69% |
-| Sugar | 185,44 | 15.000,00 | +7.988,87% | 117,40 | 0,78% |
-| Toàn công ty | 36.859,32 | 45.000,00 | +22,09% | 46.968,11 | 104,37% |
+| Chocolate | 34,193.38 | 27,000.00 | −21.04% | 43,379.96 | 160.67% |
+| Other | 2,480.50 | 3,000.00 | +20.94% | 3,470.75 | 115.69% |
+| Sugar | 185.44 | 15,000.00 | +7,988.87% | 117.40 | 0.78% |
+| Company | 36,859.32 | 45,000.00 | +22.09% | 46,968.11 | 104.37% |
 
-- Chỉ tiêu của Sugar bằng một phần ba tổng chỉ tiêu, và gấp 80,89 lần năm bán tốt nhất của Division này.
-- Chỉ tiêu của Chocolate thấp hơn doanh số năm 2023. Chocolate chạm mốc cả năm ngay trong tháng 10.
-- Chocolate vượt 16.379,96, còn Sugar hụt 14.882,60. Nếu không tính Sugar, hai Division còn lại đạt 156,17%.
+- The Sugar target is one third of the total target, and 80.89 times the best year of that Division.
+- The Chocolate target is below 2023 sales. Chocolate reached its full-year target as early as October.
+- Chocolate exceeded its target by 16,379.96, while Sugar fell short by 14,882.60. Without Sugar, the other two Divisions reached 156.17%.
 
-**Ý nghĩa.** Con số 104,37% của toàn công ty không cho thấy hai khoảng cách ngược chiều ở cấp Division. Mức 160,67% của Chocolate được tính trên một chỉ tiêu thấp hơn cả doanh số năm trước. Mức 0,78% của Sugar được tính trên một chỉ tiêu cao gấp nhiều lần mức từng bán được. Dữ liệu không ghi cách xây dựng chỉ tiêu, nên **không kết luận được chỉ tiêu đặt đúng hay sai**. Khoảng cách này có thể có lý do kinh doanh, như kế hoạch mở rộng Sugar hoặc đổi trọng tâm khỏi Chocolate. Vì vậy, chỉ nên dùng tỷ lệ hoàn thành theo Division để đánh giá kết quả sau khi hiểu cơ sở của chỉ tiêu.
+**Business meaning.** The company figure of 104.37% does not show two gaps in opposite directions at Division level. The 160.67% of Chocolate is measured against a target below the previous year's sales. The 0.78% of Sugar is measured against a target many times higher than it has ever sold. The data does not say how the targets were set, so **it is not possible to conclude whether they are right or wrong**. The gaps may have a business reason, such as a plan to expand Sugar or to shift focus away from Chocolate. Achievement by Division should therefore be used to judge results only once the basis of the targets is understood.
 
-**Đề xuất hành động**
+**Recommended actions**
 
-1. Hỏi người lập chỉ tiêu về cơ sở của mức 15.000 cho Sugar và 27.000 cho Chocolate, gồm kế hoạch kinh doanh, cách phân loại sản phẩm và giả định tăng trưởng.
-2. Ở kỳ tiếp theo, ghi giả định cạnh từng chỉ tiêu, kèm doanh số năm trước để dễ so sánh.
-3. Khi báo cáo kết quả toàn công ty, luôn trình bày kèm ba Division.
+1. Ask whoever set the targets about the basis for 15,000 for Sugar and 27,000 for Chocolate, including the business plan, the product classification and the growth assumptions.
+2. For the next period, record the assumptions next to each target, together with the previous year's sales for easy comparison.
+3. When reporting the company result, always show the three Divisions with it.
 
-**Dữ liệu cần bổ sung.** Cách lập và ngày duyệt chỉ tiêu, kế hoạch kinh doanh của Sugar, chỉ tiêu theo tháng và khu vực, lịch năm tài chính.
+**Additional data needed.** How the targets were set and when they were approved, the business plan for Sugar, targets by month and region, and the fiscal calendar.
 
-**Giới hạn**
+**Limitations**
 
-- Doanh số năm trước chỉ là một mốc tham khảo, không phải cách duy nhất để lập chỉ tiêu.
-- Nguồn chỉ có một mức chỉ tiêu cả năm cho mỗi Division. Năm dương lịch và phạm vi gồm cả Canada là giả định (A1, A2). Nếu chỉ tính Hoa Kỳ, doanh số là 45.959,35 và mức hoàn thành là 102,13%.
-- Phần vượt của toàn công ty nhạy với 313 dòng nghi trùng. Nếu bỏ các dòng này, phần vượt giảm từ 1.968,11 còn 831,21 và mức hoàn thành còn 101,85% (I6, kịch bản Without repeats).
-- Sugar chỉ có 13 dòng bán hàng năm 2024.
+- The previous year's sales are only a reference point, not the only way to set a target.
+- The source has a single full-year target for each Division. The calendar year and the inclusion of Canada are assumptions (A1, A2). For the United States alone, sales are 45,959.35 and achievement is 102.13%.
+- The company surplus is sensitive to the 313 suspected repeated rows. Without them, the surplus falls from 1,968.11 to 831.21 and achievement falls to 101.85% (I6, scenario Without repeats).
+- Sugar has only 13 sales lines in 2024.
 
-## Độ nhạy với 313 dòng nghi trùng
+## Sensitivity to the 313 suspected repeated rows
 
-Số chính giữ cả 313 dòng nghi trùng (D2). Bảng S của script `06` xét 22 kết luận trong hai kịch bản, giữ và bỏ các dòng này. Cả 22 kết luận đều giữ nguyên (`HOLDS`). Bảng dưới là các kết luận tiêu biểu.
+The main figures keep all 313 suspected repeats (D2). Table S of script `06` assesses 22 conclusions in two scenarios, with and without these rows. All 22 conclusions hold (`HOLDS`). The table below shows the main ones.
 
-| Nhận định | Kết luận được xét | Con số dùng để xét | Giữ đủ dòng | Bỏ dòng nghi trùng | Mã |
+| Insight | Conclusion assessed | Figure used | All rows | Without repeats | Code |
 | ---: | --- | --- | ---: | ---: | --- |
-| 1 | Giá trị mỗi đơn là phần âm trong mức tăng 2023 và 2024 | Phần của giá trị mỗi đơn, 2024 | −426,37 | −298,91 | S1.1 |
-| 1 | Năm 2022, số đơn tăng nhưng doanh số thay đổi dưới 1% | Tăng trưởng doanh số 2022 | 0,17% | −0,55% | S1.2 |
-| 2 | Tỷ lệ cao điểm từ 2 lần trở lên ở mọi năm | Tỷ lệ thấp nhất trong bốn năm | 2,20 | 2,20 | S2.3 |
-| 3 | Interior hụt nhiều nhất so với nhịp tăng chung | Khoảng cách của Interior | −573,94 | −585,61 | S3.2 |
-| 3 | Gulf hụt nhiều thứ hai và tăng chậm nhất | Khoảng cách của Gulf | −489,84 | −543,76 | S3.3 |
-| 4 | Chocolate chiếm trên 90% doanh số ở mọi năm | Tỷ trọng thấp nhất trong bốn năm | 91,03% | 90,84% | S4.1 |
-| 5 | Lickable Wallpaper có khoảng cách giả định lớn nhất | Khoảng cách lợi nhuận giả định | 464,21 | 462,89 | S5.1 |
-| 6 | Toàn công ty đạt chỉ tiêu | Mức hoàn thành | 104,37% | 101,85% | S6.1 |
-| 6 | Chỉ tiêu Chocolate thấp hơn doanh số 2023 | Chỉ tiêu so với 2023 | −21,04% | −18,70% | S6.2 |
+| 1 | Value per order is the negative part of growth in 2023 and 2024 | Part from value per order, 2024 | −426.37 | −298.91 | S1.1 |
+| 1 | In 2022, orders grew but sales changed by less than 1% | Sales growth in 2022 | 0.17% | −0.55% | S1.2 |
+| 2 | The peak ratio is at least 2 in every year | Lowest ratio of the four years | 2.20 | 2.20 | S2.3 |
+| 3 | Interior is furthest behind the company pace | Gap of Interior | −573.94 | −585.61 | S3.2 |
+| 3 | Gulf is second furthest behind and has the slowest growth | Gap of Gulf | −489.84 | −543.76 | S3.3 |
+| 4 | Chocolate has more than 90% of sales in every year | Lowest share of the four years | 91.03% | 90.84% | S4.1 |
+| 5 | Lickable Wallpaper has the largest hypothetical gap | Hypothetical profit gap | 464.21 | 462.89 | S5.1 |
+| 6 | The company meets its target | Achievement | 104.37% | 101.85% | S6.1 |
+| 6 | The Chocolate target is below 2023 sales | Target vs 2023 | −21.04% | −18.70% | S6.2 |
 
-Hai con số nhạy nhất là tăng trưởng 2022, đổi từ tăng nhẹ sang giảm nhẹ, và phần vượt chỉ tiêu của công ty, giảm hơn một nửa. Bảng này chỉ xét ảnh hưởng của các dòng nghi trùng, không xét các giả định khác như A1, A2 hoặc A6.
+The two most sensitive figures are 2022 growth, which turns from a slight increase into a slight decrease, and the company surplus over target, which falls by more than half. This table covers only the effect of the suspected repeats, not other assumptions such as A1, A2 or A6.
 
-## Những điều cố ý không kết luận
+## What is deliberately not concluded
 
-| Con số | Lý do |
+| Figure | Reason |
 | --- | --- |
-| Canada tăng 59,87% | Chỉ có 67 dòng năm 2024 và có dấu hiệu lặp mẫu đơn (L9) |
-| Sugar giảm 36,69% | So sánh giữa 13 dòng và 12 dòng bán hàng |
-| Tháng 5 giảm 3,70% và tháng 7 giảm 2,44% trong năm 2024 | Mức giảm nhỏ và chỉ dựa trên một cặp năm, nên chưa đủ cơ sở để coi là xu hướng |
-| Chỉ tiêu nào đặt đúng hay sai | Nguồn không ghi phương pháp xây dựng chỉ tiêu |
-| Nhà máy nào hiệu quả hơn | Nhà máy chỉ được gán theo danh mục, không có dữ liệu sản xuất (A5) |
+| Canada grew 59.87% | Only 67 sales lines in 2024, with signs of copied order patterns (L9) |
+| Sugar fell 36.69% | A comparison between 13 and 12 sales lines |
+| May fell 3.70% and July fell 2.44% in 2024 | Small decreases based on a single pair of years, not enough to call a trend |
+| Which targets are right or wrong | The source does not say how the targets were set |
+| Which factory performs better | Factories are assigned through the catalog only, with no production data (A5) |
 
-## Giới hạn chung
+## General limitations
 
-- Đây là dữ liệu mẫu của Maven Analytics (L10). Các nhận định minh họa cách phân tích, không mô tả một doanh nghiệp thật.
-- Mỗi tỷ lệ so với năm trước dùng năm trước làm mẫu số. Mỗi tỷ trọng dùng tổng của cùng năm làm mẫu số.
+- This is a sample data set from Maven Analytics (L10). The insights illustrate an analysis method and do not describe a real company.
+- Every year-over-year rate uses the previous year as the denominator. Every share uses the total of the same year as the denominator.

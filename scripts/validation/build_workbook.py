@@ -589,7 +589,7 @@ def build(sales_rows, product_rows, references, records):
         ("Sample record checks with a PASS or FAIL result, clean", EXPECTED_CHECKS["clean"], f"=D{rec_a}+E{rec_a}"),
         ("Sample record checks with a PASS or FAIL result, mart", EXPECTED_CHECKS["mart"], f"=D{rec_b}+E{rec_b}"),
         ("Formula errors in reconciliation, record_check and this sheet", 0, None),  # filled below
-        ("Acceptance rows with a PASS, FAIL or PENDING result", None, None),  # filled below
+        ("Acceptance rows with a PASS result", None, None),  # filled below
     ]
     ia = r + 2
     for i, (text, expected, actual) in enumerate(integrity):
@@ -648,12 +648,13 @@ def build(sales_rows, product_rows, references, records):
     w.put(ib - 1, 4, "=" + "+".join(f"SUMPRODUCT(--ISERROR({s}))" for s in (
         f"reconciliation!A{first}:M{qlast}", f"record_check!A5:J{klast}", f"C6:H{tot}", f"C{rec_a}:F{rec_b}", f"C{acc}:G{last}")), "#,##0")
     w.put(ib, 3, len(lines), "#,##0")
-    w.put(ib, 4, f'=COUNTIF({results},"PASS*")+COUNTIF({results},"FAIL")+COUNTIF({results},"PENDING*")', "#,##0")
-    # Overall result: every expected result is there, none is FAIL, and anything Excel cannot evaluate counts as FAIL.
+    w.put(ib, 4, f'=COUNTIF({results},"PASS*")', "#,##0")
+    # Overall result: every expected result is there, none is FAIL, every acceptance row is PASS (a pending row is not enough),
+    # and anything Excel cannot evaluate counts as FAIL.
     conditions = [f"C{tot}={EXPECTED_CHECKS['reconciliation']}", f"D{tot}={EXPECTED_CHECKS['reconciliation']}", f"E{tot}=0"]
     for rr, key in ((rec_a, "clean"), (rec_b, "mart")):
         conditions += [f"D{rr}={EXPECTED_CHECKS[key]}", f"E{rr}=0"]
-    conditions += [f'COUNTIF(E{ia}:E{ib},"PASS")={len(integrity)}', f'COUNTIF({results},"PASS*")+COUNTIF({results},"PENDING*")={len(lines)}']
+    conditions += [f'COUNTIF(E{ia}:E{ib},"PASS")={len(integrity)}', f'COUNTIF({results},"PASS*")={len(lines)}']
     w.put(2, 2, f'=IFERROR(IF(AND({",".join(conditions)}),"PASS","FAIL"),"FAIL")', bold=True, size=12)
 
     # ---- differences
@@ -699,7 +700,6 @@ def build(sales_rows, product_rows, references, records):
         top = columns_.split(":")[0]
         s.ws.conditional_formatting.add(columns_, FormulaRule(formula=[f'LEFT({top},4)="PASS"'], fill=GOOD, font=Font(color="1B5E20", bold=True)))
         s.ws.conditional_formatting.add(columns_, CellIsRule(operator="equal", formula=['"FAIL"'], fill=BAD, font=Font(color="9C0006", bold=True)))
-        s.ws.conditional_formatting.add(columns_, FormulaRule(formula=[f'LEFT({top},7)="PENDING"'], fill=WAIT))
     k.ws.conditional_formatting.add(f"F5:F{klast}", CellIsRule(operator="equal", formula=['"Intended change"'], fill=WAIT))
     center = Alignment(horizontal="center", vertical="center")
     for s, letters in ((q, "ILM"), (k, "FIJ"), (w, "EG")):
@@ -744,7 +744,7 @@ def write_guide(s, checks, records):
         None,
         ("Tính độc lập", "Không sheet calc_* nào tham chiếu tới ref_*. Vì vậy, sửa số ở ref_* không làm đổi kết quả của Excel, chỉ làm đổi PASS/FAIL."),
         ("Ngưỡng chấp nhận", "Số dòng, số lượng, số đơn, thứ hạng và trạng thái: khớp tuyệt đối. Số tiền: 0,01. Tỷ lệ: 0,01 điểm phần trăm."),
-        ("Overall result", f"Ô B2 của summary chỉ báo PASS khi có đủ {EXPECTED_CHECKS['reconciliation']} phép đối chiếu KPI, {EXPECTED_CHECKS['clean']} phép với clean và {EXPECTED_CHECKS['mart']} phép với mart, không có FAIL và không có lỗi công thức. Kết quả bị xóa hoặc bị lỗi cũng làm ô này báo FAIL."),
+        ("Overall result", f"Ô B2 của summary chỉ báo PASS khi có đủ {EXPECTED_CHECKS['reconciliation']} phép đối chiếu KPI, {EXPECTED_CHECKS['clean']} phép với clean và {EXPECTED_CHECKS['mart']} phép với mart, không có FAIL, không có lỗi công thức, và cả 16 dòng kết quả của chín tiêu chí nghiệm thu đều PASS. Kết quả bị xóa, bị lỗi hoặc còn chờ (PENDING) cũng làm ô này báo FAIL."),
         ("PASS nghĩa là gì", "Chênh lệch nằm trong ngưỡng, không phải hai số giống hệt. Script SQL in AOV và tỷ lệ với 2 chữ số thập phân, nên vẫn có chênh lệch do làm tròn. Độ lệch lớn nhất nằm ở cuối sheet differences."),
         ("Đơn vị", "Nguồn không ghi loại tiền, nên workbook không dùng ký hiệu tiền tệ."),
         ("Quy ước màu của tab", "Xanh lá: kết quả. Xanh dương: tính toán. Xám: dữ liệu nguồn. Vàng: số tham chiếu từ SQL và Power BI."),

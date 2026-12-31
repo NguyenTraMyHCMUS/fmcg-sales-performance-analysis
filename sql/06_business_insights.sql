@@ -1,19 +1,19 @@
 ﻿/*
 06_business_insights.sql
-Day 6.2 - Các số suy ra dùng trong docs/business_insights.md.
+Day 6.2 - Derived figures used in docs/business_insights.md.
 
-PHẠM VI
-- Chỉ đọc schema mart. Bảng tạm (#) tự mất khi đóng phiên làm việc.
-- Số gốc của Q1-Q11 lấy từ 05_data_analysis.sql. Script này chỉ tính thêm các số mà 05 chưa in ra,
-  mỗi nhận định một bảng kết quả, mã I1-I6 trùng với số thứ tự nhận định.
-- Bảng S ở cuối kiểm tra từng kết luận chính có còn đúng trong cả hai kịch bản hay không.
+SCOPE
+- Reads schema mart only. Temporary tables (#) disappear when the session closes.
+- The base figures of Q1-Q11 come from 05_data_analysis.sql. This script only adds figures that 05 does not print,
+  with one result set per insight. Codes I1-I6 match the insight numbers.
+- Table S at the end checks whether each main conclusion still holds in both scenarios.
 
-HAI KỊCH BẢN
-- All lines:       đủ 10.194 dòng, là số chính của dự án (D2).
-- Without repeats: bỏ 313 dòng nghi trùng, chỉ để xem kết luận có đổi hay không (Day 2.3, kịch bản C).
+TWO SCENARIOS
+- All lines:       all 10,194 rows, the main figures of the project (D2).
+- Without repeats: excludes the 313 suspected repeats, only to see whether a conclusion changes (Day 2.3, scenario C).
 
-CÁCH CHẠY (sau 04)
-- SSMS: mở tệp và nhấn Execute.
+HOW TO RUN (after 04)
+- SSMS: open the file and click Execute.
 - PowerShell: sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\06_business_insights.sql
 */
 
@@ -24,7 +24,7 @@ SET NOCOUNT ON;
 IF OBJECT_ID(N'mart.FactSales') IS NULL OR OBJECT_ID(N'mart.FactTarget') IS NULL
     THROW 50060, 'Mart tables not found. Run 04_data_modeling.sql first.', 1;
 
-/* Mỗi dòng: một dòng bán hàng trong một kịch bản. */
+/* One row per sales line and scenario. */
 DROP TABLE IF EXISTS #lines;
 SELECT
     s.scenario, d.[Year] AS sales_year, d.[Month Number] AS month_number, g.[Region] AS region,
@@ -38,7 +38,7 @@ INNER JOIN mart.DimProduct AS p ON p.[Product ID] = f.[Product ID]
 INNER JOIN (VALUES ('All lines', 1), ('Without repeats', 0)) AS s (scenario, keep_repeats)
     ON s.keep_repeats = 1 OR f.[Is Surplus Repeat] = 0;
 
-/* Mỗi dòng: một năm trong một kịch bản, kèm số của năm trước. */
+/* One row per year and scenario, with the figures of the previous year. */
 DROP TABLE IF EXISTS #year;
 WITH yearly AS (
     SELECT
@@ -57,10 +57,10 @@ INTO #year
 FROM yearly;
 
 /* ===========================================================================
-   I1. Phần tăng doanh số tách theo số đơn ước tính và giá trị mỗi đơn (AOV)
-   Tác động của số đơn = (số đơn năm nay - năm trước) x AOV năm trước.
-   Tác động của AOV    = (AOV năm nay - năm trước) x số đơn năm nay.
-   Hai phần cộng lại đúng bằng mức tăng doanh số. Đây là phép tách số học, không chứng minh nguyên nhân.
+   I1. Sales growth split by estimated orders and value per order (AOV)
+   Orders effect = (orders this year - last year) x AOV last year.
+   AOV effect    = (AOV this year - last year) x orders this year.
+   The two parts add up exactly to the change in sales. This is an arithmetic split and does not prove a cause.
 =========================================================================== */
 SELECT
     'I1' AS insight, scenario, sales_year, sales - previous_sales AS sales_change,
@@ -71,8 +71,8 @@ WHERE previous_sales IS NOT NULL
 ORDER BY scenario, sales_year;
 
 /* ===========================================================================
-   I2. Nhóm tháng 9, 11 và 12 trong từng năm
-   So trung bình một tháng của nhóm này với trung bình một tháng của chín tháng còn lại.
+   I2. September, November and December as a group, in each year
+   Compares the average month of this group with the average month of the other nine.
 =========================================================================== */
 WITH season AS (
     SELECT
@@ -95,9 +95,9 @@ FROM season
 ORDER BY scenario, sales_year;
 
 /* ===========================================================================
-   I3. Khu vực so với nhịp tăng của toàn công ty, năm 2024
-   gap_to_company_pace = doanh số 2024 - doanh số 2023 x (1 + mức tăng của toàn công ty).
-   Số âm nghĩa là khu vực tăng chậm hơn công ty. Bốn khu vực cộng lại bằng 0.
+   I3. Regions compared with the growth pace of the company, 2024
+   gap_to_company_pace = 2024 sales - 2023 sales x (1 + company growth).
+   A negative number means that the region grew more slowly than the company. The four regions add up to 0.
 =========================================================================== */
 WITH regional AS (
     SELECT
@@ -117,9 +117,9 @@ INNER JOIN #year AS y ON y.scenario = r.scenario AND y.sales_year = 2024
 ORDER BY r.scenario, gap_to_company_pace;
 
 /* ===========================================================================
-   I4. Mức phụ thuộc vào Chocolate, năm 2024
-   Cột cuối là phép tính minh họa: nếu doanh số Chocolate giảm 10% và mọi thứ khác giữ nguyên thì
-   lợi nhuận gộp toàn công ty giảm bao nhiêu. Đây không phải dự báo.
+   I4. Dependence on Chocolate, 2024
+   The last two columns are an illustration: how much company gross profit would fall if Chocolate sales fell by 10%
+   and everything else stayed the same. This is not a forecast.
 =========================================================================== */
 WITH chocolate AS (
     SELECT
@@ -143,11 +143,11 @@ INNER JOIN #year AS y ON y.scenario = c.scenario AND y.sales_year = 2024
 ORDER BY c.scenario;
 
 /* ===========================================================================
-   I5. Khoảng cách lợi nhuận của các sản phẩm có biên thấp hơn biên chung, năm 2024
-   KỊCH BẢN GIẢ ĐỊNH, không phải lợi nhuận thực tế đã mất.
-   gross_profit_gap = doanh số x biên chung - lợi nhuận gộp: phần chênh nếu sản phẩm có biên bằng biên chung và
-   doanh số giữ nguyên. value_of_1_pp = 1% doanh số: giá trị của mỗi điểm phần trăm biên.
-   Không tính phản ứng của khách hàng khi giá thay đổi.
+   I5. Gross profit gap of the products below the overall margin, 2024
+   HYPOTHETICAL SCENARIO, not profit that was actually lost.
+   gross_profit_gap = sales x overall margin - gross profit: the difference if the product had the overall margin
+   and the same sales. value_of_1_pp = 1% of sales: the value of each percentage point of margin.
+   Customer reactions to a price change are not included.
 =========================================================================== */
 WITH product AS (
     SELECT
@@ -171,8 +171,8 @@ WHERE p.gross_profit / p.sales < y.gross_profit / y.sales
 ORDER BY p.scenario, gross_profit_gap DESC;
 
 /* ===========================================================================
-   I6. Chỉ tiêu 2024 so với doanh số các năm trước
-   Chỉ so chỉ tiêu với mức đã bán. Nguồn không ghi cách xây dựng chỉ tiêu, nên không kết luận chỉ tiêu đúng hay sai.
+   I6. 2024 targets compared with the sales of earlier years
+   Only compares targets with past sales. The source does not say how the targets were set, so nothing is concluded about whether they are right.
 =========================================================================== */
 WITH division_year AS (
     SELECT
@@ -214,10 +214,10 @@ INNER JOIN targets AS t ON t.division = p.division
 ORDER BY p.scenario, p.division;
 
 /* ===========================================================================
-   S. ĐỘ NHẠY: từng kết luận chính có còn đúng khi bỏ 313 dòng nghi trùng không?
-   Mỗi dòng là một kết luận. measured là con số dùng để xét, theo mô tả trong ngoặc vuông.
-   Tổng được đổi sang FLOAT trước khi chia. SUM trả về DECIMAL(38, 2), và chia hai số kiểu này chỉ còn 6 chữ số lẻ.
-   HOLDS = đúng trong cả hai kịch bản. CHANGES = không còn đúng khi bỏ các dòng nghi trùng.
+   S. SENSITIVITY: does each main conclusion still hold without the 313 suspected repeats?
+   One row per conclusion. measured is the figure being assessed, described in square brackets.
+   Totals are cast to FLOAT before dividing. SUM returns DECIMAL(38, 2), and dividing two such values keeps only 6 decimals.
+   HOLDS = true in both scenarios. CHANGES = no longer true without the suspected repeats.
 =========================================================================== */
 DROP TABLE IF EXISTS #conclusions;
 CREATE TABLE #conclusions (
@@ -225,7 +225,7 @@ CREATE TABLE #conclusions (
     measured DECIMAL(18, 4) NULL, holds BIT NOT NULL
 );
 
-/* Nhận định 1 */
+/* Insight 1 */
 WITH effects AS (
     SELECT scenario, sales_year, sales, previous_sales, orders, previous_orders,
         (orders - previous_orders) * previous_sales / previous_orders AS orders_effect,
@@ -242,7 +242,7 @@ SELECT 'S1.2', scenario, 'Orders grew in 2022 while sales moved less than 1% [Yo
     100 * (sales / previous_sales - 1), CASE WHEN orders > previous_orders AND ABS(sales / previous_sales - 1) < 0.01 THEN 1 ELSE 0 END
 FROM effects WHERE sales_year = 2022;
 
-/* Nhận định 2. Trung bình tháng = doanh số cả năm / 12, tính riêng cho từng năm. */
+/* Insight 2. Monthly average = sales of the year / 12, calculated separately for each year. */
 WITH monthly AS (
     SELECT scenario, sales_year, month_number, CAST(SUM(sales) AS FLOAT) AS sales
     FROM #lines
@@ -277,7 +277,7 @@ SELECT 'S2.4', scenario, 'Oct above the monthly average in only 2 of 4 years [ye
     SUM(above_average), CASE WHEN SUM(above_average) = 2 THEN 1 ELSE 0 END
 FROM ranked WHERE month_number = 10 GROUP BY scenario;
 
-/* Nhận định 3 */
+/* Insight 3 */
 WITH region_year AS (
     SELECT scenario, region, sales_year, CAST(SUM(sales) AS FLOAT) AS sales,
         CAST(SUM(CASE WHEN month_number <= 3 THEN sales END) AS FLOAT) AS q1, CAST(SUM(CASE WHEN month_number >= 10 THEN sales END) AS FLOAT) AS q4,
@@ -330,7 +330,7 @@ SELECT 'S3.6', scenario, 'Interior grows more slowly in the second half of 2024 
     100 * h2_growth, CASE WHEN h2_growth < h1_growth THEN 1 ELSE 0 END
 FROM ranked WHERE region = 'Interior';
 
-/* Nhận định 4 và 5 dùng chung bảng sản phẩm. CROSS JOIN giữ cả sản phẩm không bán được trong một năm. */
+/* Insights 4 and 5 share one product table. Pairing every product with every year keeps products that had no sales in a year. */
 DROP TABLE IF EXISTS #product;
 SELECT p.scenario, p.product_name, p.division, p.margin, y.sales_year,
     COALESCE(s.sales, 0) AS sales, COALESCE(s.gross_profit, 0) AS gross_profit,
@@ -386,7 +386,7 @@ INNER JOIN ranked AS l ON l.scenario = m.scenario AND l.product_name = 'Lickable
 WHERE m.product_name IN ('Wonka Bar - Milk Chocolate', 'Wonka Bar - Triple Dazzle Caramel')
 GROUP BY m.scenario;
 
-/* Nhận định 6 */
+/* Insight 6 */
 WITH division_year AS (
     SELECT l.scenario, l.division, l.sales_year, CAST(SUM(l.sales) AS FLOAT) AS sales FROM #lines AS l GROUP BY l.scenario, l.division, l.sales_year
 ),
@@ -421,7 +421,7 @@ GROUP BY code, conclusion
 ORDER BY code;
 
 /* ===========================================================================
-   KIỂM TRA. Lệch thì script dừng và báo lỗi.
+   CHECKS. The script stops with an error on any difference.
 =========================================================================== */
 IF (SELECT COUNT(*) FROM #lines WHERE scenario = 'All lines') <> 10194
    OR (SELECT COUNT(*) FROM #lines WHERE scenario = 'Without repeats') <> 9881

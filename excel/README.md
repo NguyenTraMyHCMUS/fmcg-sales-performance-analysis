@@ -20,7 +20,7 @@ Workbook không có macro, truy vấn hoặc liên kết ngoài.
 | `src_*` | Giá trị nguyên gốc của bốn CSV |
 | `ref_*` | Kết quả của SQL và Power BI, là giá trị cố định |
 
-`Overall result` ở ô B2 của `summary` chỉ báo PASS khi đủ 576 phép đối chiếu KPI, 552 phép với `clean`, 408 phép với `mart`, không có FAIL và không có lỗi công thức. Ba con số này được đặt cố định trong `EXPECTED_CHECKS` của [build_workbook.py](../scripts/validation/build_workbook.py), nên kết quả bị xóa hoặc bị lỗi cũng làm ô này báo FAIL.
+`Overall result` ở ô B2 của `summary` chỉ báo PASS khi đủ 576 phép đối chiếu KPI, 552 phép với `clean`, 408 phép với `mart`, không có FAIL, không có lỗi công thức và cả 16 dòng kết quả của chín tiêu chí nghiệm thu đều là PASS. Các số lượng này được đặt cố định trong [build_workbook.py](../scripts/validation/build_workbook.py). Vì vậy, kết quả bị xóa, bị lỗi hoặc còn ghi PENDING cũng làm ô này báo FAIL.
 
 PASS nghĩa là chênh lệch nằm trong ngưỡng chấp nhận, không phải hai số giống hệt. Script SQL in AOV và tỷ lệ với hai chữ số thập phân, nên vẫn có chênh lệch do làm tròn. Độ lệch lớn nhất được ghi ở cuối sheet `differences`.
 

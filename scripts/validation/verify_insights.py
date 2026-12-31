@@ -1,8 +1,16 @@
-"""Check the figures of docs/business_insights.md without relying on the SQL logic.
+"""Check the figures of the business insights, in English and Vietnamese, without relying on the SQL logic.
 
 1. Recompute every figure of sql/06_business_insights.sql from the CSV files, in exact arithmetic,
    with and without the 313 suspected repeats.
-2. Read the numbers written in the document and look them up in the results of the queries cited there.
+2. Read the amounts and percentages written in each document and look them up in the results of the queries
+   cited in the same section.
+3. Compare the two language versions: same amounts and percentages with the same signs, and same query codes,
+   section by section.
+
+What check 2 does NOT prove: it only confirms that a number is present in the cited results. It ignores the sign,
+does not check that the number belongs to the metric, group or period named in the sentence, and skips small whole
+numbers such as 39 sales lines or 4/4 years. It does not judge whether an interpretation or a recommendation is
+right. Those points need a human review.
 
 Usage (after the SQL scripts 01 to 04):
     python scripts/validation/verify_insights.py --server localhost
@@ -21,13 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 YEARS = (2021, 2022, 2023, 2024)
 PEAK = (9, 11, 12)
-# Numbers of the document that no query prints, with the way to get them from printed results.
+DOCUMENTS = {"business_insights.md": "Queries", "business_insights_vi.md": "Truy vấn"}  # label in front of the cited queries
+# Numbers of the documents that no query prints, with the way to get them from printed results.
 DERIVED = {
-    "10.194": ("rows of Candy_Sales.csv", lambda q, rows: len(rows)),
-    "2,5": ("2.47 rounded for planning", lambda q, rows: 2.5 if q("I2", "All lines", "2022", 2) == Decimal("2.47") else None),
-    "7,64": ("100 - Chocolate share (I4)", lambda q, rows: 100 - q("I4", "All lines", None, 0)),
-    "102,13": ("United States sales / 45,000", lambda q, rows: round(100 * sum(F(r["Sales"]) for r in rows if r["Order Date"][:4] == "2024" and r["Country/Region"] == "United States") / 45000, 2)),
-    "831,21": ("sales without repeats - 45,000 (I6)", lambda q, rows: q("I6", "Without repeats", "All divisions", 2) - 45000),
+    "10194": ("rows of Candy_Sales.csv", lambda q, rows: len(rows)),
+    "2.5": ("2.47 rounded for planning", lambda q, rows: 2.5 if q("I2", "All lines", "2022", 2) == Decimal("2.47") else None),
+    "7.64": ("100 - Chocolate share (I4)", lambda q, rows: 100 - q("I4", "All lines", None, 0)),
+    "102.13": ("United States sales / 45,000", lambda q, rows: round(100 * sum(F(r["Sales"]) for r in rows if r["Order Date"][:4] == "2024" and r["Country/Region"] == "United States") / 45000, 2)),
+    "831.21": ("sales without repeats - 45,000 (I6)", lambda q, rows: q("I6", "Without repeats", "All divisions", 2) - 45000),
 }
 
 
@@ -173,7 +182,37 @@ def check_script(result, sales, products, target):
     return n, bad + len(missing), sum(f[0].startswith("S") and f[-1] == "HOLDS" for f in result), len(S["All lines"])
 
 
-def check_document(results, sales, products):
+def read_document(name):
+    """Return {section: (cited queries or None, signed amounts and percentages)}. Sections are numbered by position."""
+    label, vietnamese = DOCUMENTS[name], name.endswith("_vi.md")
+    text = re.sub(r"\]\([^)]*\)", "", (ROOT / "docs" / name).read_text(encoding="utf-8"))
+    out = []
+    for section in re.split(r"\n(?=## )", text):
+        cited = re.search(rf"\*\*{label}:\*\* ([^\n]*)\.", section)
+        body = re.sub(r"\b[QIADLS]\d+(?:\.\d)?[ab]?\b", "", re.sub(r"`[^`]*`", "", section))
+        numbers = []
+        for sign, token in re.findall(r"(?<![\w.,])([−+]?)(\d[\d.,]*)", body):
+            token = token.rstrip(".,")
+            if "," not in token and "." not in token:
+                continue  # years, months, counts of lines and list numbers
+            token = token.replace(".", "").replace(",", ".") if vietnamese else token.replace(",", "")
+            numbers.append((sign, Decimal(token)))
+        out.append((section.split("\n")[0], set(cited.group(1).split(", ")) if cited else None, numbers))
+    return out
+
+
+def compare_languages():
+    """The two versions must have the same sections, cited queries and signed numbers."""
+    first, second = (read_document(name) for name in DOCUMENTS)
+    bad = abs(len(first) - len(second))
+    for (title, cited, numbers), (_, cited_2, numbers_2) in zip(first, second):
+        if cited != cited_2 or sorted(numbers) != sorted(numbers_2):
+            bad += 1
+            print("FAIL languages differ in", title[:40], sorted(set(numbers) ^ set(numbers_2)))
+    return len(first), bad
+
+
+def check_document(name, results, sales, products):
     printed, by_key = {}, {}
     for f in results:
         if not re.fullmatch(r"Q\d+[ab]?|I\d|S\d\.\d|Reference", f[0]) or f[-1] in ("PASS", "FAIL"):
@@ -190,26 +229,19 @@ def check_document(results, sales, products):
         for c in ("Unit Price", "Unit Cost"):
             printed.setdefault(Decimal(p[c]), set()).add("Reference")
     lookup = lambda code, scenario, row, i: Decimal(by_key[code, scenario, row][i])
-    text = re.sub(r"\]\([^)]*\)", "", (ROOT / "docs" / "business_insights.md").read_text(encoding="utf-8"))
     n = bad = derived = 0
-    for section in re.split(r"\n(?=## )", text):
-        cited = re.search(r"\*\*Truy vấn:\*\* ([^\n]*)\.", section)
-        cited = set(cited.group(1).split(", ")) | {"Reference"} if cited else None
-        body = re.sub(r"\b[QIADLS]\d+(?:\.\d)?[ab]?\b", "", re.sub(r"`[^`]*`", "", section))
-        for token in re.findall(r"(?<![\w.,])\d[\d.]*(?:,\d+)?", body):
-            token = token.rstrip(".")
-            if "," not in token and "." not in token:
-                continue  # years, months, counts of lines and list numbers
+    for title, cited, numbers in read_document(name):
+        for _, value in numbers:
             n += 1
-            value = Decimal(token.replace(".", "").replace(",", "."))
             source = printed.get(value)
-            if source and (cited is None or source & cited):
+            if source and (cited is None or source & (cited | {"Reference"})):
                 continue
-            if token in DERIVED and DERIVED[token][1](lookup, sales) == (F(value) if token == "102,13" else value):
+            rule = DERIVED.get(str(value.normalize()) if value != 10194 else "10194")
+            if rule and F(rule[1](lookup, sales)) == F(value):
                 derived += 1
                 continue
             bad += 1
-            print("FAIL", section.split("\n")[0][:30], token, "printed by" if source else "not found", sorted(source or []))
+            print("FAIL", name, title[:30], value, "printed by" if source else "not found", sorted(source or []))
     return n, bad, derived
 
 
@@ -223,9 +255,14 @@ def main():
     n, bad, holds, conclusions = check_script(q06, sales, products, target)
     print(f"Script 06 against the CSV files: {n} checks, {bad} FAIL")
     print(f"Sensitivity: {holds} of {conclusions} conclusions hold without the suspected repeats")
-    m, wrong, derived = check_document(q05 + q06, sales, products)
-    print(f"Numbers in business_insights.md: {m} checks, {wrong} FAIL ({derived} derived from printed results)")
-    sys.exit(1 if bad or wrong or holds != conclusions else 0)
+    for name in DOCUMENTS:
+        m, wrong, derived = check_document(name, q05 + q06, sales, products)
+        bad += wrong
+        print(f"Numbers present in the cited queries, {name}: {m} checks, {wrong} FAIL ({derived} derived from printed results)")
+    sections, different = compare_languages()
+    print(f"English and Vietnamese versions: {sections} sections, {different} FAIL")
+    print("Signs, meaning and small whole numbers are not covered by the document checks. See the top of this script.")
+    sys.exit(1 if bad or different or holds != conclusions else 0)
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Tiến độ**
   - [x] Bảy câu hỏi Must và bốn câu hỏi Should — hoàn thành ngày 2026-12-31, script [05_data_analysis.sql](sql/05_data_analysis.sql), kết quả và điều kiện lọc ở [docs/analysis_results.md](docs/analysis_results.md).
   - [x] Kiểm chứng kết quả SQL — hoàn thành ngày 2026-12-31, kết quả ở [docs/data_validation.md](docs/data_validation.md).
-  - [x] Nhận định sơ bộ — hoàn thành ngày 2026-12-31, ở [docs/business_insights.md](docs/business_insights.md). Bản chính thức viết ở Day 6, sau khi đối chiếu Power BI.
+  - [x] Nhận định sơ bộ — hoàn thành ngày 2026-12-31, nay đã được thay bằng [bản chính thức](docs/business_insights_vi.md) viết ở Day 6, sau khi đối chiếu Power BI.
   - [x] **Hoàn thành Day 3** ngày 2026-12-31.
 
 ## Ngày 4 — DAX và trang Sales Overview
@@ -75,11 +75,14 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - **Đầu ra** — `docs/data_validation.md`, `excel/sales_validation.xlsx` và `docs/business_insights.md`.
 - **Tiến độ**
   - [x] 6.1 Data Validation — hoàn thành ngày 2026-12-31, workbook ở [excel/](excel/README.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
-  - [x] 6.2 Business Insights — hoàn thành ngày 2026-12-31, nhận định ở [docs/business_insights.md](docs/business_insights.md), số suy ra ở [06_business_insights.sql](sql/06_business_insights.sql).
+  - [x] 6.2 Business Insights — hoàn thành ngày 2026-12-31, nhận định ở [bản tiếng Việt](docs/business_insights_vi.md) và [bản tiếng Anh](docs/business_insights.md), số suy ra ở [06_business_insights.sql](sql/06_business_insights.sql).
 
 ## Ngày 7 — Hoàn thiện tài liệu và portfolio
 
 - Hoàn thiện `README.md` với mục tiêu nghiệp vụ, nguồn dữ liệu, hướng dẫn thiết lập, thứ tự chạy SQL, ảnh chụp báo cáo và liên kết đến tài liệu liên quan.
 - Rà soát dự án từ góc nhìn nhà tuyển dụng và kiểm tra xem người khác có thể hiểu và tái lập phân tích hay không. Xác định các tệp có thể chia sẻ trước khi chuẩn bị portfolio trên GitHub.
-- Sau khi hoàn thành dự án, hỗ trợ chuyển `README.md` và các tài liệu cần thiết cho portfolio sang tiếng Anh theo yêu cầu của người dùng.
+- Chuyển `README.md` và Business Insights sang tiếng Anh cho nhà tuyển dụng. Các tài liệu còn lại giữ tiếng Việt.
 - **Đầu ra** — Repository đã rà soát, README, ảnh chụp và tệp báo cáo. Chỉ commit hoặc push sau khi người dùng xác nhận rõ ràng.
+- **Tiến độ**
+  - [x] 7.1 Portfolio Documentation & Presentation — hoàn thành ngày 2026-12-31, kết quả ở [README.md](README.md) và [Business Insights tiếng Anh](docs/business_insights.md).
+  - [ ] 7.2 Rà soát cuối và chuẩn bị công khai repository — chưa bắt đầu.

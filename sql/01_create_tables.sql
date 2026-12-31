@@ -1,33 +1,33 @@
 ﻿/*
 01_create_tables.sql
-Day 2.1 - Tạo database, schema staging và nạp bốn tệp CSV nguồn.
+Day 2.1 - Create the database and the staging schema, and load the four source CSV files.
 
-Script này CHỈ nạp dữ liệu đúng như nguồn, không làm sạch và không sửa giá trị.
-Chạy lại bao nhiêu lần cũng cho cùng kết quả, không nhân đôi dữ liệu.
+This script ONLY loads the data exactly as supplied. It does not clean or change any value.
+It can be run any number of times with the same result and never duplicates data.
 
-YÊU CẦU
-- SQL Server 2017 trở lên (FORMAT = 'CSV' có từ phiên bản này).
-- Tài khoản có quyền tạo database và quyền ADMINISTER BULK OPERATIONS.
-- SQL Server chạy trên cùng máy với thư mục data\raw, vì BULK INSERT đọc tệp từ phía server.
+REQUIREMENTS
+- SQL Server 2017 or later (FORMAT = 'CSV' was added in that version).
+- An account that can create a database and has the ADMINISTER BULK OPERATIONS permission.
+- SQL Server running on the machine that holds data\raw, because BULK INSERT reads files on the server side.
 
-CÁCH CHẠY 1 - PowerShell, đứng tại thư mục gốc của repository
+OPTION 1 - PowerShell, from the root folder of the repository
     $env:DataPath = (Resolve-Path data\raw).Path
     sqlcmd -S "<server>\<instance>" -E -b -i sql\01_create_tables.sql
-    DataPath: sqlcmd đọc biến môi trường này để biết thư mục chứa CSV, kể cả khi đường dẫn có khoảng trắng.
-    -E: đăng nhập bằng tài khoản Windows, không cần mật khẩu.
-    -b: trả về mã lỗi khi script thất bại.
+    DataPath: sqlcmd reads this environment variable to find the CSV folder, even when the path contains spaces.
+    -E: signs in with the Windows account, so no password is needed.
+    -b: returns an error code when the script fails.
 
-CÁCH CHẠY 2 - SSMS
-    1. Bật menu Query > SQLCMD Mode.
-    2. Bỏ hai dấu gạch ở đầu dòng :setvar bên dưới và điền đường dẫn tới data\raw trên máy.
-    3. Nhấn Execute. Hoàn tác dòng :setvar trước khi commit để không đưa đường dẫn cá nhân lên Git.
+OPTION 2 - SSMS
+    1. Turn on Query > SQLCMD Mode.
+    2. Remove the two dashes in front of the :setvar line below and enter the path of data\raw on your machine.
+    3. Click Execute. Undo the :setvar line before committing, so that no personal path reaches Git.
 */
 --:setvar DataPath "C:\path\to\repository\data\raw"
 
 :on error exit
 GO
 
-/* Bước 1. Tạo database nếu chưa có. Không bao giờ xóa database. */
+/* Step 1. Create the database if it does not exist. The database is never dropped. */
 IF DB_ID(N'FMCG_Sales') IS NULL
     CREATE DATABASE FMCG_Sales;
 GO
@@ -36,8 +36,8 @@ USE FMCG_Sales;
 GO
 
 /*
-Bước 2-4 nằm trong một transaction: hoặc cả bốn bảng được nạp đủ, hoặc giữ nguyên trạng thái cũ.
-XACT_ABORT ON: gặp lỗi bất kỳ thì dừng và rollback toàn bộ.
+Steps 2-4 run in one transaction: either all four tables are fully loaded, or the previous state is kept.
+XACT_ABORT ON: any error stops the script and rolls everything back.
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -47,7 +47,7 @@ IF DB_NAME() <> N'FMCG_Sales'
 
 BEGIN TRANSACTION;
 
-/* Bước 2. Tạo schema staging và dựng lại đúng bốn bảng của dự án. */
+/* Step 2. Create the staging schema and rebuild only the four tables of this project. */
 IF SCHEMA_ID(N'stg') IS NULL
     EXEC (N'CREATE SCHEMA stg');
 
@@ -57,9 +57,9 @@ DROP TABLE IF EXISTS stg.Candy_Factories;
 DROP TABLE IF EXISTS stg.Candy_Targets;
 
 /*
-Tên cột và thứ tự cột giống hệt CSV, vì BULK INSERT ghép cột theo vị trí.
-Các cột cho phép NULL và chưa có khóa chính, để bước kiểm tra chất lượng (02) tự phát hiện
-giá trị thiếu hoặc khóa trùng thay vì bị chặn ngay lúc nạp.
+Column names and column order match the CSV files, because BULK INSERT maps columns by position.
+Columns allow NULL and there is no primary key yet, so that the quality checks (02) can find
+missing values or duplicate keys instead of being blocked while loading.
 */
 CREATE TABLE stg.Candy_Sales (
     [Row ID]         INT            NULL,
@@ -67,16 +67,16 @@ CREATE TABLE stg.Candy_Sales (
     [Order Date]     DATE           NULL,
     [Ship Date]      DATE           NULL,
     [Ship Mode]      VARCHAR(20)    NULL,
-    [Customer ID]    VARCHAR(10)    NULL,  -- mã định danh, không dùng để tính toán
+    [Customer ID]    VARCHAR(10)    NULL,  -- identifier, not used in calculations
     [Country/Region] VARCHAR(50)    NULL,
     [City]           VARCHAR(50)    NULL,
     [State/Province] VARCHAR(50)    NULL,
-    [Postal Code]    VARCHAR(10)    NULL,  -- văn bản để giữ số 0 đầu và mã Canada
+    [Postal Code]    VARCHAR(10)    NULL,  -- text, to keep leading zeros and Canadian codes
     [Division]       VARCHAR(20)    NULL,
     [Region]         VARCHAR(20)    NULL,
     [Product ID]     VARCHAR(20)    NULL,
     [Product Name]   VARCHAR(100)   NULL,
-    [Sales]          DECIMAL(10, 2) NULL,  -- DECIMAL lưu chính xác, FLOAT chỉ lưu gần đúng
+    [Sales]          DECIMAL(10, 2) NULL,  -- DECIMAL is exact, FLOAT is only approximate
     [Units]          INT            NULL,
     [Gross Profit]   DECIMAL(10, 2) NULL,
     [Cost]           DECIMAL(10, 2) NULL
@@ -103,13 +103,13 @@ CREATE TABLE stg.Candy_Targets (
 );
 
 /*
-Bước 3. Nạp dữ liệu.
-FORMAT = 'CSV'         đọc theo chuẩn CSV, hiểu cả ô nằm trong dấu nháy kép
-FIRSTROW = 2           bỏ dòng tiêu đề
-ROWTERMINATOR 0x0d0a   tệp nguồn xuống dòng kiểu Windows (CRLF)
-CODEPAGE 65001         tệp nguồn mã hóa UTF-8
-MAXERRORS = 0          một dòng lỗi cũng dừng, không âm thầm bỏ qua (mặc định bỏ qua tối đa 10 lỗi)
-KEEPNULLS              ô trống được nạp thành NULL
+Step 3. Load the data.
+FORMAT = 'CSV'         reads standard CSV, including fields in double quotes
+FIRSTROW = 2           skips the header row
+ROWTERMINATOR 0x0d0a   the source files use Windows line endings (CRLF)
+CODEPAGE 65001         the source files are encoded in UTF-8
+MAXERRORS = 0          stops at the first bad row instead of skipping it silently (the default skips up to 10)
+KEEPNULLS              loads empty fields as NULL
 */
 BULK INSERT stg.Candy_Sales
 FROM '$(DataPath)\Candy_Sales.csv'
@@ -127,7 +127,7 @@ BULK INSERT stg.Candy_Targets
 FROM '$(DataPath)\Candy_Targets.csv'
 WITH (FORMAT = 'CSV', FIRSTROW = 2, ROWTERMINATOR = '0x0d0a', CODEPAGE = '65001', MAXERRORS = 0, KEEPNULLS, TABLOCK);
 
-/* Bước 4. Đối chiếu số dòng với CSV gốc. Lệch bất kỳ bảng nào thì rollback. */
+/* Step 4. Compare the row counts with the source CSV files. Any difference rolls everything back. */
 DECLARE @RowCheck TABLE (
     table_name    VARCHAR(30) NOT NULL,
     expected_rows INT         NOT NULL,

@@ -1,30 +1,30 @@
 ﻿/*
 05_data_analysis.sql
-Day 3 - Phân tích khám phá dữ liệu, trả lời các câu hỏi nghiệp vụ Q1-Q11.
+Day 3 - Exploratory data analysis that answers business questions Q1-Q11.
 
-PHẠM VI
-- Chỉ đọc schema mart. Kết quả trung gian nằm trong bảng tạm (#), tự mất khi đóng phiên làm việc.
-- Dữ liệu: đủ 10.194 dòng, gồm cả 313 dòng nghi trùng (D2). Thời gian theo Order Date (D1).
-- Kỳ chính là năm 2024, so với năm 2023 (B2). Mỗi câu ghi rõ bộ lọc và mẫu số ngay phía trên truy vấn.
-- Công thức KPI (M1-M14, O1-O5) nằm trong docs/kpi_definitions.md.
+SCOPE
+- Reads schema mart only. Intermediate results are kept in temporary tables (#), which disappear when the session closes.
+- Data: all 10,194 rows, including the 313 suspected repeats (D2). Time is based on Order Date (D1).
+- The main period is 2024, compared with 2023 (B2). Each question states its filter and denominator right above the query.
+- KPI formulas (M1-M14, O1-O5) are in docs/kpi_definitions.md.
 
-THỨ TỰ
-    Bước 0       Bảng sản phẩm theo năm, dùng chung cho Q5, Q6, Q7, Q8, Q10
+ORDER
+    Step 0       Product table by year, shared by Q5, Q6, Q7, Q8 and Q10
     Must         Q1, Q2, Q3, Q5, Q6, Q9, Q10
     Should       Q4, Q7, Q8, Q11
-    Đối chiếu    KPI theo từng bộ lọc, dùng để so với Power BI ở Day 4-5
-    Kiểm tra     So kết quả với giá trị đã tính độc lập ở Day 1. Lệch thì script báo lỗi
+    Reference    KPIs by filter, used to compare with Power BI on Day 4-5
+    Checks       Compare the results with values calculated independently on Day 1. The script fails on any difference
 
-CÁCH TÍNH TỶ LỆ
-- Mọi tỷ lệ lấy tổng chia tổng, không lấy trung bình các tỷ lệ con.
-- Tổng được đưa về DECIMAL(18, 2) trước khi chia. Nếu để SUM trả về DECIMAL(38, 2), SQL Server chỉ giữ
-  6 chữ số lẻ trong kết quả chia. Chỉ làm tròn ở câu SELECT hiển thị.
-- NULLIF(mẫu số, 0) làm tỷ lệ để trống khi mẫu số bằng 0, thay vì gây lỗi chia cho 0.
+HOW RATIOS ARE CALCULATED
+- Every ratio divides a total by a total. Ratios are never averaged.
+- Totals are cast to DECIMAL(18, 2) before dividing. If SUM returns DECIMAL(38, 2), SQL Server keeps only
+  6 decimals in the quotient. Rounding happens only in the final SELECT.
+- NULLIF(denominator, 0) leaves a ratio blank when the denominator is 0, instead of causing a divide-by-zero error.
 
-CÁCH CHẠY (sau 04, không cần bật SQLCMD Mode)
-- SSMS: mở tệp và nhấn Execute để chạy cả tệp.
+HOW TO RUN (after 04, SQLCMD Mode is not needed)
+- SSMS: open the file and click Execute to run the whole file.
 - PowerShell: sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\05_data_analysis.sql
-- Cảnh báo "Null value is eliminated by an aggregate" là bình thường: CASE trả về NULL cho các năm khác khi xoay cột.
+- The warning "Null value is eliminated by an aggregate" is normal: CASE returns NULL for the other years when pivoting.
 */
 
 USE FMCG_Sales;
@@ -35,12 +35,12 @@ IF OBJECT_ID(N'mart.FactSales') IS NULL OR OBJECT_ID(N'mart.FactTarget') IS NULL
     THROW 50040, 'Mart tables not found. Run 04_data_modeling.sql first.', 1;
 
 /* ===========================================================================
-   BƯỚC 0. SẢN PHẨM THEO NĂM
-   Mỗi dòng: một sản phẩm trong một năm, đủ 15 x 4 = 60 dòng.
+   STEP 0. PRODUCTS BY YEAR
+   One row per product and year, 15 x 4 = 60 rows.
 
-   CROSS JOIN tạo sẵn mọi cặp năm - sản phẩm, rồi LEFT JOIN doanh số vào. Nhờ vậy:
-   - Sản phẩm không có giao dịch vẫn có mặt với doanh số 0 và biên để trống (B14).
-   - LAG ở Q7 luôn lùi đúng một năm. Nếu thiếu dòng của một năm, LAG sẽ lấy nhầm năm trước nữa.
+   CROSS JOIN creates every pair of year and product, then sales are added with LEFT JOIN. As a result:
+   - Products without transactions still appear, with sales of 0 and a blank margin (B14).
+   - LAG in Q7 always goes back exactly one year. If a year were missing, LAG would take the wrong year.
 =========================================================================== */
 DROP TABLE IF EXISTS #product_year;
 SELECT
@@ -69,11 +69,11 @@ LEFT JOIN (
 ) AS s ON s.[Year] = y.[Year] AND s.[Product ID] = p.[Product ID];
 
 /* ===========================================================================
-   Q1 (Must). Doanh số, sản lượng và lợi nhuận gộp năm 2024 thay đổi thế nào so với năm 2023?
-   KPI: M1-M7. Bộ lọc: không có, toàn công ty. Đọc dòng 2024.
+   Q1 (Must). How did sales, units and gross profit change in 2024 compared with 2023?
+   KPIs: M1-M7. Filter: none, whole company. Read the 2024 row.
 
-   LAG lấy giá trị của dòng trước theo thứ tự năm. Năm 2021 không có năm trước nên tăng trưởng để trống.
-   Bảng tạm có thêm số đơn ước tính để dùng lại ở Q4.
+   LAG returns the value of the previous row in year order. 2021 has no previous year, so its growth is blank.
+   The temporary table also holds the estimated number of orders, which is reused in Q4.
 =========================================================================== */
 DROP TABLE IF EXISTS #q1_year;
 WITH yearly AS (
@@ -112,16 +112,16 @@ FROM #q1_year
 ORDER BY sales_year;
 
 /* ===========================================================================
-   Q2 (Must). Doanh số biến động ra sao theo tháng, và có mẫu mùa vụ lặp lại giữa các năm không?
-   KPI: M1, M5. Bộ lọc: không có. Luôn đủ bốn năm (B12).
+   Q2 (Must). How do sales vary by month, and does a seasonal pattern repeat across the years?
+   KPIs: M1, M5. Filter: none. Always shows all four years (B12).
 
-   Doanh số chung mỗi năm khác nhau, nên mỗi tháng được so với trung bình tháng CỦA CHÍNH NĂM ĐÓ và được
-   xếp hạng trong năm đó. "Lặp lại" nghĩa là tháng cao hơn trung bình ở 4/4 năm hoặc 0/4 năm.
-   Mỗi tháng chỉ có bốn quan sát, nên kết quả ở mức mô tả. Không tính chỉ số mùa vụ.
+   Total sales differ between years, so each month is compared with the monthly average OF ITS OWN YEAR and
+   ranked within that year. "Repeats" means that a month is above average in 4/4 years or in 0/4 years.
+   Each month has only four observations, so the result is descriptive. No seasonal index is calculated.
 =========================================================================== */
 DROP TABLE IF EXISTS #q2_month;
 WITH monthly AS (
-    /* Bắt đầu từ DimDate để đủ 48 tháng, nhờ đó LAG(…, 12) luôn là cùng tháng của năm trước. */
+    /* Starts from DimDate to have all 48 months, so that LAG(…, 12) is always the same month of the previous year. */
     SELECT
         d.[Month Start] AS month_start, d.[Year] AS sales_year, d.[Quarter Number] AS quarter_number,
         d.[Month Number] AS month_number, d.[Month Short Name] AS month_name,
@@ -138,7 +138,7 @@ SELECT
 INTO #q2_month
 FROM monthly;
 
-/* Kết quả 2a. Xoay các năm thành cột bằng CASE bên trong hàm tổng hợp. */
+/* Result 2a. Pivot the years into columns with CASE inside the aggregate. */
 SELECT
     'Q2a' AS question, month_number, month_name,
     MAX(CASE WHEN sales_year = 2021 THEN total_sales END) AS sales_2021,
@@ -153,7 +153,7 @@ FROM #q2_month
 GROUP BY month_number, month_name
 ORDER BY month_number;
 
-/* Kết quả 2b. Cùng dữ liệu ở cấp quý, kèm tỷ trọng của quý trong năm. */
+/* Result 2b. The same data by quarter, with each quarter's share of the year. */
 DROP TABLE IF EXISTS #q2_quarter;
 WITH quarterly AS (
     SELECT sales_year, quarter_number, CAST(SUM(total_sales) AS DECIMAL(18, 2)) AS total_sales
@@ -175,12 +175,12 @@ FROM #q2_quarter
 ORDER BY sales_year, quarter_number;
 
 /* ===========================================================================
-   Q3 (Must). Khu vực nào đóng góp nhiều nhất và khu vực nào tăng hoặc giảm so với năm trước?
-   KPI: M1, M5, M8. Bộ lọc: không có. Mẫu số tỷ trọng: doanh số toàn công ty của cùng năm.
+   Q3 (Must). Which region contributes most, and which regions grew or declined compared with the previous year?
+   KPIs: M1, M5, M8. Filter: none. Denominator of the share: company sales of the same year.
 
-   PARTITION BY region giữ LAG trong từng khu vực. Thiếu nó, dòng 2021 của khu vực này sẽ so với
-   dòng 2024 của khu vực khác.
-   Khu vực được xem theo năm và quý, vì 47/192 ô khu vực - tháng có dưới 30 dòng.
+   PARTITION BY region keeps LAG within one region. Without it, the 2021 row of one region would be compared with
+   the 2024 row of another.
+   Regions are viewed by year and quarter, because 47 of 192 region-month cells have fewer than 30 rows.
 =========================================================================== */
 DROP TABLE IF EXISTS #q3_region;
 WITH regional AS (
@@ -200,7 +200,7 @@ SELECT
 INTO #q3_region
 FROM regional;
 
-/* Kết quả 3a. Theo năm. */
+/* Result 3a. By year. */
 SELECT
     'Q3a' AS question, sales_year, region, sales_lines, total_sales,
     CAST(100 * sales_share AS DECIMAL(9, 2)) AS sales_share_pct,
@@ -209,7 +209,7 @@ SELECT
 FROM #q3_region
 ORDER BY sales_year DESC, total_sales DESC;
 
-/* Kết quả 3b. Từng quý năm 2024 so với cùng quý năm 2023, để xem mức tăng có đều trong năm không. */
+/* Result 3b. Each quarter of 2024 compared with the same quarter of 2023, to see whether growth is even within the year. */
 SELECT
     'Q3b' AS question, g.[Region] AS region, d.[Quarter] AS sales_quarter,
     SUM(CASE WHEN d.[Year] = 2023 THEN f.[Sales] END) AS sales_2023,
@@ -224,15 +224,15 @@ GROUP BY g.[Region], d.[Quarter]
 ORDER BY region, sales_quarter;
 
 /* ===========================================================================
-   Q5 (Must). Sản phẩm nào đóng góp nhiều doanh số và lợi nhuận gộp nhất, và mức độ tập trung ra sao?
-   KPI: M1, M3, M8, M9, M10. Bộ lọc: năm 2024. Mẫu số: toàn bộ sản phẩm của cùng năm (B13).
+   Q5 (Must). Which products contribute the most sales and gross profit, and how concentrated are the results?
+   KPIs: M1, M3, M8, M9, M10. Filter: year 2024. Denominator: all products of the same year (B13).
 
-   Mẫu số và thứ hạng được tính trên đủ 15 sản phẩm TRƯỚC khi chọn Top 5 hoặc lọc biên thấp.
-   Hàm cửa sổ làm được việc này vì nó giữ nguyên các dòng, khác với GROUP BY gộp chúng lại.
-   - ROW_NUMBER có thêm product_id để thứ hạng ổn định khi doanh số bằng nhau.
-   - ROWS UNBOUNDED PRECEDING cộng từ dòng đầu đến dòng đang xét. Mặc định của SQL Server là RANGE,
-     sẽ cộng gộp các dòng có cùng giá trị sắp xếp.
-   - Sản phẩm không có doanh số không được xếp hạng (mục 3.3 của kpi_definitions.md).
+   The denominator and the ranks use all 15 products BEFORE picking the Top 5 or filtering low margins.
+   Window functions make this possible because they keep the rows, while GROUP BY collapses them.
+   - ROW_NUMBER also sorts by product_id, so that ranks are stable when sales are equal.
+   - ROWS UNBOUNDED PRECEDING adds from the first row to the current row. SQL Server's default is RANGE,
+     which adds rows with the same sort value together.
+   - Products without sales are not ranked (section 3.3 of kpi_definitions.md).
 =========================================================================== */
 DROP TABLE IF EXISTS #product_rank;
 WITH scope AS (
@@ -260,7 +260,7 @@ SELECT
 INTO #product_rank
 FROM scope;
 
-/* Kết quả 5a. Đủ 15 sản phẩm của năm 2024. */
+/* Result 5a. All 15 products in 2024. */
 SELECT
     'Q5a' AS question, sales_rank, product_name, division, sales_lines, total_sales, gross_profit,
     CAST(100 * sales_share AS DECIMAL(9, 2)) AS sales_share_pct,
@@ -271,7 +271,7 @@ FROM #product_rank
 WHERE sales_year = 2024
 ORDER BY total_sales DESC, product_id;
 
-/* Kết quả 5b. Mức độ tập trung từng năm. Top 5 được xếp hạng lại trong mỗi năm. */
+/* Result 5b. Concentration in each year. The Top 5 is ranked again within each year. */
 SELECT
     'Q5b' AS question, sales_year,
     SUM(CASE WHEN sales_lines > 0 THEN 1 ELSE 0 END) AS products_with_sales,
@@ -284,12 +284,12 @@ GROUP BY sales_year
 ORDER BY sales_year;
 
 /* ===========================================================================
-   Q6 (Must). Sản phẩm nào có biên lợi nhuận gộp thấp hơn biên chung, và doanh số của chúng là bao nhiêu?
-   KPI: M1, M4, M8, S1. Bộ lọc: năm 2024. Biên chung: tính trên toàn bộ sản phẩm (B10, B13).
+   Q6 (Must). Which products have a gross profit margin below the overall margin, and how much do they sell?
+   KPIs: M1, M4, M8, S1. Filter: year 2024. Overall margin: calculated on all products (B10, B13).
 
-   overall_margin đã được tính ở Q5 trước khi WHERE lọc, nên danh sách này không làm đổi đường chuẩn.
-   Sản phẩm không có doanh số có biên NULL. Phép so sánh với NULL không đúng cũng không sai, nên
-   Fun Dip tự động không nằm trong danh sách.
+   overall_margin was calculated in Q5 before the WHERE filter, so this list does not change the benchmark.
+   Products without sales have a NULL margin. A comparison with NULL is neither true nor false, so
+   Fun Dip is left out of the list automatically.
 =========================================================================== */
 SELECT
     'Q6' AS question, product_name, division, sales_lines, total_sales,
@@ -305,13 +305,13 @@ WHERE sales_year = 2024
 ORDER BY total_sales DESC, product_id;
 
 /* ===========================================================================
-   Q9 (Must). Mỗi Division hoàn thành bao nhiêu phần trăm chỉ tiêu 2024, chênh lệch bao nhiêu?
-   KPI: M11-M14. Phạm vi cố định: năm 2024, gồm Hoa Kỳ và Canada (B6, B11).
+   Q9 (Must). What percentage of its 2024 target did each Division achieve, and what is the variance?
+   KPIs: M11-M14. Fixed scope: year 2024, United States and Canada (B6, B11).
 
-   Hai bảng Fact khác grain, nên mỗi bảng được gộp về cấp Division TRƯỚC khi nối. Nối thẳng từng dòng bán
-   hàng với chỉ tiêu làm tổng chỉ tiêu thành 88.461.000 thay vì 45.000.
-   GROUPING SETS ((division), ()) thêm dòng toàn công ty. Mức hoàn thành ở dòng này được tính lại từ
-   hai tổng, không phải trung bình của ba Division.
+   The two Fact tables have different grains, so each one is aggregated to Division level BEFORE joining. Joining each sales
+   row directly to its target would turn the total target into 88,461,000 instead of 45,000.
+   GROUPING SETS ((division), ()) adds the company row. Achievement on that row is recalculated from
+   the two totals. It is not the average of the three Divisions.
 =========================================================================== */
 DROP TABLE IF EXISTS #q9_target;
 WITH actuals AS (
@@ -354,11 +354,11 @@ FROM #q9_target
 ORDER BY is_total, actual_sales DESC;
 
 /* ===========================================================================
-   Q10 (Must). Sản phẩm nào tạo nên doanh số 2024 của mỗi Division?
-   KPI: M11, M8. Phạm vi: năm 2024, Hoa Kỳ và Canada. Mẫu số: doanh số 2024 của chính Division đó.
+   Q10 (Must). Which products make up the 2024 sales of each Division?
+   KPIs: M11, M8. Scope: year 2024, United States and Canada. Denominator: 2024 sales of the same Division.
 
-   Mẫu số ở đây khác Q5. PARTITION BY division cho mỗi Division một tổng riêng, tương ứng với việc chọn
-   Division đó trong bộ lọc. Chỉ hiển thị thực tế, không đặt chỉ tiêu cạnh sản phẩm (D7).
+   The denominator differs from Q5. PARTITION BY division gives each Division its own total, which matches selecting
+   that Division in the filter. Only actual sales are shown, with no target next to a product (D7).
 =========================================================================== */
 DROP TABLE IF EXISTS #q10_division_product;
 SELECT
@@ -376,11 +376,11 @@ FROM #q10_division_product
 ORDER BY division, total_sales DESC, product_id;
 
 /* ===========================================================================
-   Q4 (Should). Thay đổi doanh số đến từ số đơn ước tính hay từ giá trị mỗi đơn?
-   KPI: O1-O3. Bộ lọc: không có, toàn công ty.
+   Q4 (Should). Does the change in sales come from the estimated number of orders or from the value per order?
+   KPIs: O1-O3. Filter: none, whole company.
 
-   Doanh số = số đơn x giá trị mỗi đơn, nên (1 + tăng doanh số) = (1 + tăng số đơn) x (1 + tăng giá trị đơn).
-   Số đơn dùng khóa suy luận (D3, A6), nên giữ chữ "estimated".
+   Sales = orders x value per order, so (1 + sales growth) = (1 + order growth) x (1 + growth of value per order).
+   Orders are counted with the inferred key (D3, A6), so the word "estimated" is kept.
 =========================================================================== */
 SELECT
     'Q4' AS question, sales_year,
@@ -393,12 +393,12 @@ FROM #q1_year
 ORDER BY sales_year;
 
 /* ===========================================================================
-   Q7 (Should). Biên lợi nhuận gộp chung thay đổi do cơ cấu sản phẩm như thế nào?
-   KPI: O4. Bộ lọc: năm 2024 so với năm 2023 ở kết quả 7a, mọi cặp năm ở kết quả 7b.
+   Q7 (Should). How does the product mix change the overall gross profit margin?
+   KPI: O4. Filter: 2024 compared with 2023 in result 7a, every pair of years in result 7b.
 
-   Biên của từng sản phẩm không đổi trong bốn năm, nên biên chung chỉ đổi khi tỷ trọng sản phẩm đổi.
-   Ảnh hưởng = (tỷ trọng năm nay - tỷ trọng năm trước) x (biên sản phẩm - biên chung năm trước).
-   MAX(margin) OVER lấy biên ở năm có bán, để sản phẩm không bán trong một năm vẫn tính được phần tỷ trọng đổi.
+   The margin of each product is constant over the four years, so the overall margin changes only when product shares change.
+   Effect = (share this year - share last year) x (product margin - overall margin last year).
+   MAX(margin) OVER takes the margin from a year with sales, so that a product unsold in one year still has a share effect.
 =========================================================================== */
 DROP TABLE IF EXISTS #q7_mix;
 WITH with_previous AS (
@@ -439,9 +439,9 @@ GROUP BY sales_year
 ORDER BY sales_year;
 
 /* ===========================================================================
-   Q8 (Should). Doanh số gắn với từng nhà máy theo danh mục sản phẩm là bao nhiêu?
-   KPI: M1, M8. Bộ lọc: năm 2024. Mẫu số: toàn bộ doanh số 2024.
-   Nhà máy lấy từ danh mục (D10, A5), nên đây không phải sản lượng hay năng suất thực tế của nhà máy.
+   Q8 (Should). How much sales is linked to each factory through the product catalog?
+   KPIs: M1, M8. Filter: year 2024. Denominator: all sales of 2024.
+   Factories come from the catalog (D10, A5), so this is not the real output or productivity of a factory.
 =========================================================================== */
 SELECT
     'Q8' AS question, factory,
@@ -456,11 +456,11 @@ GROUP BY factory
 ORDER BY total_sales DESC;
 
 /* ===========================================================================
-   Q11 (Should). Doanh số lũy kế 2024 của mỗi Division chạm mốc chỉ tiêu năm vào tháng nào?
-   KPI: O5, M12. Phạm vi cố định: năm 2024, Hoa Kỳ và Canada.
+   Q11 (Should). In which month do the cumulative 2024 sales of each Division reach the full-year target?
+   KPIs: O5, M12. Fixed scope: year 2024, United States and Canada.
 
-   Lũy kế chỉ so với một mốc chỉ tiêu cả năm, không chia chỉ tiêu theo tháng (B8).
-   Khung 12 tháng x 3 Division giữ lại tháng không có giao dịch, để lũy kế của Sugar không bị đứt.
+   Cumulative sales are compared only with one full-year target, which is not split by month (B8).
+   The frame of 12 months x 3 Divisions keeps months without transactions, so the cumulative line of Sugar has no gaps.
 =========================================================================== */
 DROP TABLE IF EXISTS #q11_cumulative;
 WITH month_division AS (
@@ -491,7 +491,7 @@ SELECT
 INTO #q11_cumulative
 FROM monthly_sales;
 
-/* Kết quả 11a. Doanh số lũy kế. */
+/* Result 11a. Cumulative sales. */
 SELECT
     'Q11a' AS question, sales_month,
     MAX(CASE WHEN division = 'Chocolate' THEN cumulative_sales END) AS chocolate,
@@ -502,7 +502,7 @@ FROM #q11_cumulative
 GROUP BY sales_month
 ORDER BY sales_month;
 
-/* Kết quả 11b. Tháng đầu tiên có lũy kế từ mức chỉ tiêu trở lên. LEFT JOIN giữ lại Division chưa chạm mốc. */
+/* Result 11b. First month in which cumulative sales reach the target. LEFT JOIN keeps Divisions that did not reach it. */
 DROP TABLE IF EXISTS #q11_reached;
 SELECT t.division, t.is_total, t.sales_target, MIN(c.sales_month) AS month_reached
 INTO #q11_reached
@@ -515,12 +515,12 @@ FROM #q11_reached
 ORDER BY is_total, division;
 
 /* ===========================================================================
-   ĐỐI CHIẾU VỚI POWER BI
-   Mỗi dòng: bộ KPI của trang Sales Overview khi người đọc chọn một năm và một bộ lọc.
+   REFERENCE FOR POWER BI
+   One row: the KPIs of the Sales Overview page when the reader selects one year and one filter.
 
-   CROSS APPLY (VALUES …) cho mỗi dòng bán hàng tham gia vào năm nhóm: không lọc, theo Country, theo Region,
-   theo Division và một bộ lọc kết hợp. Dòng bị lặp có chủ đích, nhưng mỗi nhóm chỉ chứa nó một lần,
-   nên số liệu trong từng nhóm đúng. Không được cộng các nhóm với nhau.
+   CROSS APPLY (VALUES …) puts each sales row into five groups: no filter, by Country, by Region,
+   by Division and one combined filter. Rows are repeated on purpose, but each group contains a row only once,
+   so the figures within a group are correct. Groups must not be added together.
 =========================================================================== */
 DROP TABLE IF EXISTS #filter_reference;
 WITH filtered AS (
@@ -567,10 +567,10 @@ FROM #filter_reference
 ORDER BY sales_year DESC, filter_field, filter_value;
 
 /* ===========================================================================
-   KIỂM TRA KẾT QUẢ
-   Đọc lại chính các bảng tạm đã trả lời câu hỏi, không tính lại bằng truy vấn khác.
-   - Reference: so với giá trị trong kpi_definitions.md, tính độc lập từ CSV ở Day 1.
-   - Consistency: các phần cộng lại phải bằng tổng, và các công thức phải khớp nhau.
+   CHECKS ON THE RESULTS
+   Reads the same temporary tables that answered the questions, without recalculating them in another query.
+   - Reference: compares with the values in kpi_definitions.md, calculated independently from the CSV files on Day 1.
+   - Consistency: parts must add up to totals, and formulas must agree with each other.
 =========================================================================== */
 DROP TABLE IF EXISTS #analysis_checks;
 CREATE TABLE #analysis_checks (
@@ -583,7 +583,7 @@ CREATE TABLE #analysis_checks (
     status AS CASE WHEN actual_value = expected_value THEN 'PASS' ELSE 'FAIL' END
 );
 
-/* Q1 và Q4: từng năm so với bảng giá trị đối chiếu của Day 1. */
+/* Q1 and Q4: each year compared with the Day 1 reference table. */
 INSERT INTO #analysis_checks (question, check_type, check_name, expected_value, actual_value)
 SELECT v.question, 'Reference', CONCAT(v.metric, ', ', e.sales_year), v.expected_value, v.actual_value
 FROM (VALUES
@@ -635,7 +635,7 @@ SELECT 'Q3', 'Consistency', 'Sum of region changes, 2024 vs 2023', 10108.79, SUM
 UNION ALL
 SELECT 'Q3', 'Consistency', 'Sum of region shares, 2024, %', 100, ROUND(100 * SUM(sales_share), 4) FROM #q3_region WHERE sales_year = 2024;
 
-/* Q5 và Q6. */
+/* Q5 and Q6. */
 INSERT INTO #analysis_checks (question, check_type, check_name, expected_value, actual_value)
 SELECT 'Q5', 'Consistency', 'Products listed for 2024', 15, COUNT(*) FROM #product_rank WHERE sales_year = 2024
 UNION ALL
@@ -657,7 +657,7 @@ UNION ALL
 SELECT 'Q6', 'Consistency', 'Products whose margin changes between years', 0, COUNT(*)
 FROM (SELECT product_id FROM #product_rank GROUP BY product_id HAVING ROUND(MIN(margin), 6) <> ROUND(MAX(margin), 6)) AS changed;
 
-/* Q9: từng Division và toàn công ty. */
+/* Q9: each Division and the whole company. */
 INSERT INTO #analysis_checks (question, check_type, check_name, expected_value, actual_value)
 SELECT 'Q9', 'Reference', CONCAT(v.metric, ', ', e.division), v.expected_value, v.actual_value
 FROM (VALUES
@@ -703,7 +703,7 @@ INNER JOIN #q9_target AS t ON t.division = r.division
 WHERE (r.month_reached IS NOT NULL AND t.actual_sales < t.sales_target)
    OR (r.month_reached IS NULL AND t.actual_sales >= t.sales_target);
 
-/* Bảng đối chiếu: mỗi loại bộ lọc phải cộng lại bằng tổng của năm. */
+/* Reference table: each type of filter must add up to the total of the year. */
 INSERT INTO #analysis_checks (question, check_type, check_name, expected_value, actual_value)
 SELECT 'Reference', 'Consistency', CONCAT('Sum of sales by ', filter_field, ', 2024'), 46968.11, SUM(total_sales)
 FROM #filter_reference

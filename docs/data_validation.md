@@ -900,7 +900,7 @@ Mẫu được chọn theo quy tắc cố định, không chọn bằng tay. Exc
 | 2 | Tổng toàn bộ dữ liệu khớp SQL | Đạt | 141.783,63, 38.654 và 93.442,80 ở cả ba công cụ |
 | 3 | Estimated Orders | Đạt | 5.111 toàn bộ dữ liệu, 1.723 trong năm 2024 |
 | 4 | Thực tế và chỉ tiêu 2024 | Đạt | 46.968,11 và 45.000 |
-| 5 | Nhận định nêu đủ chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL | Đạt | Sáu nhận định trong [business_insights.md](business_insights.md), kiểm tra ở phần Day 6.2 bên dưới |
+| 5 | Nhận định nêu đủ chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL | Đạt | Sáu nhận định trong [business_insights_vi.md](business_insights_vi.md) và [bản tiếng Anh](business_insights.md), kiểm tra ở phần Day 6.2 bên dưới |
 | 6 | Giao diện tiếng Anh, giả định ghi trên trang | Đạt | Đã xem lại cả ba trang |
 | 7 | Chọn Sugar trên trang Target Performance | Đạt | KPI công ty và ba Division không đổi. Sáu sản phẩm, tổng 117,40, Fun Dip bằng 0. Đã thử bằng slicer và bằng biểu đồ |
 | 8 | Bật Top 5 ở năm 2024 | Đạt | 92,36% và biên chung 65,90% |
@@ -925,11 +925,13 @@ Bản sao của báo cáo đã lưu được mở trong Power BI Desktop. Bài t
 - Đủ 576 phép đối chiếu KPI, 552 phép với `clean` và 408 phép với `mart`. Ba con số này được đặt cố định trong script tạo workbook.
 - Không có kết quả FAIL.
 - Cả 20 phép tự kiểm tra đạt. Trong đó có phép đếm lỗi công thức ở sheet tính toán, `reconciliation`, `record_check` và `summary`.
-- Đủ 16 dòng kết quả của chín tiêu chí nghiệm thu.
+- Cả 16 dòng kết quả của chín tiêu chí nghiệm thu là PASS. Dòng trống, bị lỗi, FAIL hoặc còn ghi PENDING đều không được tính.
 
 **Lỗ hổng của bản đầu.** Bản đầu lấy số phép của `clean` và `mart` bằng PASS cộng FAIL. Khi một kết quả bị xóa, tổng số phép giảm theo và `Overall result` vẫn báo PASS. Vì vậy, số phép kỳ vọng phải là số cố định, không được đếm từ chính bảng đang kiểm tra.
 
-Mỗi lỗi được tạo trên một bản sao tạm. `Overall result` chuyển sang FAIL ở cả 22 trường hợp, và trở lại PASS khi hoàn tác.
+**Thay đổi ở Day 7.1.** Trước đó, `Overall result` vẫn chấp nhận PENDING, vì tiêu chí số 5 còn chờ Day 6.2. Nay cả chín tiêu chí đã có kết quả, nên ô này chỉ báo PASS khi đủ 16 dòng là PASS.
+
+Mỗi lỗi được tạo trên một bản sao tạm. `Overall result` chuyển sang FAIL ở cả 25 trường hợp, và trở lại PASS khi hoàn tác.
 
 **Thiếu kết quả hoặc lỗi công thức**
 
@@ -944,7 +946,8 @@ Mỗi lỗi được tạo trên một bản sao tạm. `Overall result` chuyể
 | Xóa một kết quả, hoặc cả một dòng của `reconciliation` (hai trường hợp) | Số phép đối chiếu KPI |
 | Kết quả, hoặc số Excel của `reconciliation` bị lỗi (hai trường hợp) | Số phép và số lỗi công thức |
 | Xóa một phép tự kiểm tra | Số phép tự kiểm tra |
-| Kết quả của một tiêu chí nghiệm thu bị xóa hoặc bị lỗi (hai trường hợp) | Số dòng tiêu chí |
+| Kết quả của một tiêu chí nghiệm thu bị xóa hoặc bị lỗi (hai trường hợp) | Số dòng tiêu chí đạt PASS |
+| Kết quả của tiêu chí số 5 là PENDING, một chữ khác hoặc FAIL (ba trường hợp) | Số dòng tiêu chí đạt PASS |
 | Ô đếm số PASS bị lỗi | Số phép và số lỗi công thức |
 
 **Sai số liệu**
@@ -965,16 +968,28 @@ Hai bài thử của trang Product Performance dừng ở lần chạy đầu, v
 
 ### Day 6.2 – Kiểm chứng số trong nhận định kinh doanh
 
-- Số gốc trong [business_insights.md](business_insights.md) lấy từ lần chạy mới của [05_data_analysis.sql](../sql/05_data_analysis.sql). Trong 75 số lẻ của Q1–Q11 được dẫn, 71 số nằm trong 576 phép đối chiếu ở trên. Bốn số còn lại được tính lại từ CSV và khớp với SQL: tăng trưởng tháng 5 (−3,70%) và tháng 7 (−2,44%) năm 2024, tỷ trọng 2023 của Lickable Wallpaper (5,53%), và tỷ trọng lợi nhuận gộp 2024 của Chocolate (94,55%).
+- Nhận định có hai bản cùng nội dung: [tiếng Việt](business_insights_vi.md) và [tiếng Anh](business_insights.md).
+- Số gốc trong hai bản lấy từ lần chạy mới của [05_data_analysis.sql](../sql/05_data_analysis.sql). Trong 75 số lẻ của Q1–Q11 được dẫn, 71 số nằm trong 576 phép đối chiếu ở trên. Bốn số còn lại được tính lại từ CSV và khớp với SQL: tăng trưởng tháng 5 (−3,70%) và tháng 7 (−2,44%) năm 2024, tỷ trọng 2023 của Lickable Wallpaper (5,53%), và tỷ trọng lợi nhuận gộp 2024 của Chocolate (94,55%).
 - Số suy ra, như phần tăng do số đơn hoặc khoảng cách lợi nhuận, lấy từ [06_business_insights.sql](../sql/06_business_insights.sql). Script tính theo hai kịch bản: giữ và bỏ 313 dòng nghi trùng.
-- [verify_insights.py](../scripts/validation/verify_insights.py) kiểm tra lại hai phần trên. Script tính số từ CSV gốc, không dùng SQL, rồi so với kết quả của `06`.
+- [verify_insights.py](../scripts/validation/verify_insights.py) kiểm tra lại số gốc và số suy ra. Script tính số từ CSV gốc, không dùng SQL, rồi so với kết quả của `06`.
 
 | Phép kiểm tra | Số phép | FAIL |
 | --- | ---: | ---: |
 | Số của I1–I6, và số cùng kết quả của bảng S, so với số tính từ CSV | 378 | 0 |
-| Số tiền và tỷ lệ trong tài liệu, so với kết quả của truy vấn được dẫn | 155 | 0 |
+| Số tiền và tỷ lệ trong bản tiếng Việt, so với kết quả của truy vấn được dẫn | 155 | 0 |
+| Số tiền và tỷ lệ trong bản tiếng Anh, so với kết quả của truy vấn được dẫn | 155 | 0 |
+| Hai bản có cùng số, dấu và mã truy vấn ở từng phần | 12 | 0 |
 
-Trong 155 số của tài liệu, năm số không được in sẵn và được script tính riêng: tổng 10.194 dòng, mức làm tròn 2,5 lần, 7,64%, 102,13% và 831,21. Số đếm nhỏ như 39 dòng hoặc 4/4 năm không nằm trong phép kiểm tra này và đã được đọc lại bằng mắt.
+Trong 155 số của mỗi bản, năm số không được in sẵn và được script tính riêng: tổng 10.194 dòng, mức làm tròn 2,5 lần, 7,64%, 102,13% và 831,21.
+
+**Giới hạn của 155 phép kiểm tra.** Mỗi phép chỉ xác nhận con số có mặt trong kết quả của truy vấn được dẫn. Script **không** kiểm tra:
+
+- Dấu của số. Ghi tăng 0,90% thay vì giảm 0,90% vẫn đạt.
+- Con số có gắn đúng chỉ số, nhóm hoặc kỳ hay không. Ghi số của Gulf cho Interior vẫn đạt nếu cả hai số đều nằm trong kết quả.
+- Số nguyên nhỏ, như 39 dòng hoặc 4/4 năm.
+- Ý nghĩa của câu chữ, mức phù hợp của đề xuất và giới hạn đi kèm.
+
+Phép so hai bản phát hiện được trường hợp dấu chỉ sai ở một bản, nhưng không phát hiện khi cả hai cùng sai. Vì vậy, 0 phép kiểm tra FAIL không chứng minh nhận định đúng. Dấu, nhóm, kỳ và câu chữ đã được đọc lại bằng mắt. Bảng S của script `06` kiểm tra riêng 22 kết luận bằng điều kiện SQL.
 
 Chạy lại từ thư mục gốc của dự án:
 

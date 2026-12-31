@@ -1,29 +1,29 @@
 ﻿/*
 04_data_modeling.sql
-Day 2.4 - Mô hình phân tích trong schema mart, dùng làm nguồn cho Power BI.
+Day 2.4 - Analytical model in schema mart, the source for Power BI.
 
     DimDate ------------------------------> FactSales <---- DimGeography
     DimDivision ----> DimProduct ---------> FactSales
     DimDivision ------------------------------------------> FactTarget
-    (mũi tên đi từ phía "một" sang phía "nhiều", cũng là hướng bộ lọc truyền đi)
+    (arrows go from the "one" side to the "many" side, which is also the direction of filters)
 
-NGUYÊN TẮC
-- Chỉ đọc schema clean. Mọi kết quả ghi vào schema mart.
-- FactSales giữ đủ 10.194 dòng, gồm cả các dòng nghi trùng (D2).
-- Hai bảng Fact không nối với nhau. Chỉ tiêu giữ ở cấp Division và năm (D7).
-- Chạy lại được nhiều lần: sáu bảng mart được dựng lại từ clean trong một transaction.
+PRINCIPLES
+- Reads schema clean only. All results are written to schema mart.
+- FactSales keeps all 10,194 rows, including the suspected repeats (D2).
+- The two Fact tables are not joined to each other. Targets stay at Division and year level (D7).
+- Can be run repeatedly: the six mart tables are rebuilt from clean in one transaction.
 
-CÁCH CHẠY (sau 01, 02, 03, không cần bật SQLCMD Mode)
-- SSMS: mở tệp và nhấn Execute để chạy cả tệp.
+HOW TO RUN (after 01, 02 and 03, SQLCMD Mode is not needed)
+- SSMS: open the file and click Execute to run the whole file.
 - PowerShell: sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\04_data_modeling.sql
 
-Lý do thiết kế nằm trong docs/data_model.md.
+The design decisions are explained in docs/data_model.md.
 */
 
 USE FMCG_Sales;
 
 SET NOCOUNT ON;
-SET XACT_ABORT ON;  -- gặp lỗi bất kỳ thì dừng và rollback toàn bộ
+SET XACT_ABORT ON;  -- any error stops the script and rolls everything back
 
 IF OBJECT_ID(N'clean.Candy_Sales') IS NULL
    OR OBJECT_ID(N'clean.Candy_Products') IS NULL
@@ -33,8 +33,8 @@ IF OBJECT_ID(N'clean.Candy_Sales') IS NULL
 BEGIN TRANSACTION;
 
 /* ===========================================================================
-   BƯỚC 1. TẠO SCHEMA VÀ BẢNG
-   Xóa bảng Fact trước, rồi DimProduct, rồi các bảng Dim còn lại, vì có khóa ngoại.
+   STEP 1. CREATE THE SCHEMA AND TABLES
+   Because of the foreign keys, Fact tables are dropped first, then DimProduct, then the other Dim tables.
 =========================================================================== */
 IF SCHEMA_ID(N'mart') IS NULL
     EXEC (N'CREATE SCHEMA mart');
@@ -46,29 +46,29 @@ DROP TABLE IF EXISTS mart.DimDivision;
 DROP TABLE IF EXISTS mart.DimGeography;
 DROP TABLE IF EXISTS mart.DimDate;
 
-/* Mỗi dòng: một ngày dương lịch. */
+/* One row per calendar date. */
 CREATE TABLE mart.DimDate (
     [Date]              DATE        NOT NULL CONSTRAINT PK_mart_DimDate PRIMARY KEY,
     [Year]              SMALLINT    NOT NULL,
     [Quarter Number]    TINYINT     NOT NULL,
     [Quarter]           CHAR(2)     NOT NULL,  -- Q1
-    [Month Number]      TINYINT     NOT NULL,  -- dùng để sắp xếp Month Name
+    [Month Number]      TINYINT     NOT NULL,  -- used to sort Month Name
     [Month Name]        VARCHAR(9)  NOT NULL,  -- January
     [Month Short Name]  CHAR(3)     NOT NULL,  -- Jan
-    [Month Start]       DATE        NOT NULL,  -- ngày đầu tháng, làm trục thời gian liên tục
+    [Month Start]       DATE        NOT NULL,  -- first day of the month, a continuous time axis
     [Year Quarter]      CHAR(7)     NOT NULL,  -- 2024 Q1
     [Year Month]        CHAR(7)     NOT NULL   -- 2024-01
 );
 
-/* Mỗi dòng: một Division. Bảng chung lọc được cả sản phẩm, doanh số và chỉ tiêu. */
+/* One row per Division. This shared table filters products, sales and targets. */
 CREATE TABLE mart.DimDivision (
     [Division] VARCHAR(20) NOT NULL CONSTRAINT PK_mart_DimDivision PRIMARY KEY
 );
 
-/* Mỗi dòng: một sản phẩm trong danh mục, kể cả sản phẩm không có giao dịch. */
+/* One row per product in the catalog, including products without transactions. */
 CREATE TABLE mart.DimProduct (
     [Product ID]           VARCHAR(20)    NOT NULL CONSTRAINT PK_mart_DimProduct PRIMARY KEY,
-    [Product Name]         VARCHAR(100)   NOT NULL,  -- tên gốc, để đối soát
+    [Product Name]         VARCHAR(100)   NOT NULL,  -- original name, for reconciliation
     [Product Display Name] VARCHAR(100)   NOT NULL CONSTRAINT UQ_mart_DimProduct_Display_Name UNIQUE,
     [Division]             VARCHAR(20)    NOT NULL
         CONSTRAINT FK_mart_DimProduct_DimDivision REFERENCES mart.DimDivision ([Division]),
@@ -77,7 +77,7 @@ CREATE TABLE mart.DimProduct (
     [Unit Cost]            DECIMAL(10, 2) NOT NULL
 );
 
-/* Mỗi dòng: một tổ hợp quốc gia, khu vực, bang, thành phố và mã bưu chính. */
+/* One row per combination of country, region, state, city and postal code. */
 CREATE TABLE mart.DimGeography (
     [Geography Key]  INT         NOT NULL CONSTRAINT PK_mart_DimGeography PRIMARY KEY,
     [Country/Region] VARCHAR(50) NOT NULL,
@@ -88,7 +88,7 @@ CREATE TABLE mart.DimGeography (
     CONSTRAINT UQ_mart_DimGeography UNIQUE ([Country/Region], [Region], [State/Province], [City], [Postal Code])
 );
 
-/* Mỗi dòng: một dòng bán hàng của một sản phẩm. */
+/* One row per sales line of a product. */
 CREATE TABLE mart.FactSales (
     [Row ID]                     INT            NOT NULL CONSTRAINT PK_mart_FactSales PRIMARY KEY,
     [Order Date]                 DATE           NOT NULL
@@ -97,16 +97,16 @@ CREATE TABLE mart.FactSales (
         CONSTRAINT FK_mart_FactSales_DimProduct REFERENCES mart.DimProduct ([Product ID]),
     [Geography Key]              INT            NOT NULL
         CONSTRAINT FK_mart_FactSales_DimGeography REFERENCES mart.DimGeography ([Geography Key]),
-    [Inferred Order Key]         VARCHAR(20)    NOT NULL,  -- chỉ dùng để đếm Estimated Orders
+    [Inferred Order Key]         VARCHAR(20)    NOT NULL,  -- used only to count Estimated Orders
     [Units]                      INT            NOT NULL,
     [Sales]                      DECIMAL(10, 2) NOT NULL,
     [Cost]                       DECIMAL(10, 2) NOT NULL,
     [Gross Profit]               DECIMAL(10, 2) NOT NULL,
-    [Is Surplus Repeat]          BIT            NOT NULL,  -- cờ cảnh báo, không dùng để loại dòng
+    [Is Surplus Repeat]          BIT            NOT NULL,  -- warning flag, not used to exclude rows
     [Is Likely Technical Repeat] BIT            NOT NULL
 );
 
-/* Mỗi dòng: chỉ tiêu cả năm của một Division. Không có khóa ngoại tới DimDate. */
+/* One row per Division with its full-year target. There is no foreign key to DimDate. */
 CREATE TABLE mart.FactTarget (
     [Division]    VARCHAR(20)    NOT NULL
         CONSTRAINT FK_mart_FactTarget_DimDivision REFERENCES mart.DimDivision ([Division]),
@@ -116,18 +116,18 @@ CREATE TABLE mart.FactTarget (
 );
 GO
 
-/* Transaction vẫn mở khi sang phần này. Nếu phần trên lỗi thì transaction đã bị hủy và script dừng ở đây. */
+/* The transaction is still open in this batch. If the previous batch failed, the transaction was rolled back and the script stops here. */
 IF @@TRANCOUNT = 0
     THROW 50031, 'Table creation failed. Nothing was changed.', 1;
 
 /* ===========================================================================
-   BƯỚC 2. NẠP CÁC BẢNG DIM
+   STEP 2. LOAD THE DIM TABLES
 =========================================================================== */
 
 /*
-DimDate đủ mọi ngày từ 2021-01-01 đến 2024-12-31, kể cả ngày không có đơn, vì hàm thời gian của DAX cần
-dãy ngày liên tục và trọn năm. Nối chéo bốn bảng 10 chữ số tạo ra dãy số 0-9999, rồi cộng vào ngày đầu.
-Tên tháng lấy bằng CHOOSE thay vì DATENAME, vì DATENAME đổi theo ngôn ngữ của phiên đăng nhập.
+DimDate has every date from 2021-01-01 to 2024-12-31, including days without orders, because DAX time functions need
+a continuous range of full years. Cross joining four tables of 10 digits gives 0-9999, which is added to the first date.
+Month names use CHOOSE instead of DATENAME, because DATENAME depends on the language of the session.
 */
 WITH digits AS (
     SELECT d FROM (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) AS v (d)
@@ -161,7 +161,7 @@ INSERT INTO mart.DimDivision ([Division])
 SELECT DISTINCT [Division]
 FROM clean.Candy_Products;
 
-/* Chỉ sửa khoảng trắng của đúng một tên. Tên gốc giữ ở Product Name. */
+/* Fixes the spacing of exactly one name. The original name stays in Product Name. */
 INSERT INTO mart.DimProduct (
     [Product ID], [Product Name], [Product Display Name], [Division], [Factory], [Unit Price], [Unit Cost]
 )
@@ -176,8 +176,8 @@ SELECT
 FROM clean.Candy_Products;
 
 /*
-Địa lý không có mã sẵn, và mã bưu chính không duy nhất (92024 có hai thành phố), nên cần khóa thay thế.
-ROW_NUMBER đánh số theo thứ tự cố định, nên chạy lại trên cùng dữ liệu cho cùng khóa.
+Geography has no code in the source, and postal codes are not unique (92024 has two cities), so a surrogate key is needed.
+ROW_NUMBER uses a fixed order, so running again on the same data gives the same keys.
 */
 INSERT INTO mart.DimGeography ([Geography Key], [Country/Region], [Region], [State/Province], [City], [Postal Code])
 SELECT
@@ -189,9 +189,9 @@ FROM (
 ) AS places;
 
 /* ===========================================================================
-   BƯỚC 3. NẠP CÁC BẢNG FACT
-   LEFT JOIN giữ lại dòng không khớp địa lý. Khi đó Geography Key là NULL và bị NOT NULL chặn lại,
-   thay vì mất dòng mà không báo.
+   STEP 3. LOAD THE FACT TABLES
+   LEFT JOIN keeps rows without a matching geography. Geography Key would then be NULL and be stopped by NOT NULL,
+   instead of the row being lost without notice.
 =========================================================================== */
 INSERT INTO mart.FactSales (
     [Row ID], [Order Date], [Product ID], [Geography Key], [Inferred Order Key], [Units], [Sales], [Cost],
@@ -213,7 +213,7 @@ SELECT [Division], [Target Year], [Target]
 FROM clean.Candy_Targets;
 
 /* ===========================================================================
-   BƯỚC 4. KIỂM TRA TRƯỚC KHI COMMIT
+   STEP 4. CHECKS BEFORE COMMIT
 =========================================================================== */
 DROP TABLE IF EXISTS #model_checks;
 CREATE TABLE #model_checks (
@@ -225,7 +225,7 @@ CREATE TABLE #model_checks (
     status AS CASE WHEN actual_value = expected_value THEN 'PASS' ELSE 'FAIL' END
 );
 
-/* 4.1 Số dòng của từng bảng. */
+/* 4.1 Row count of each table. */
 INSERT INTO #model_checks (check_group, check_name, expected_value, actual_value)
 SELECT 'Rows', 'FactSales, same as clean', (SELECT CAST(COUNT(*) AS VARCHAR(30)) FROM clean.Candy_Sales), (SELECT CAST(COUNT(*) AS VARCHAR(30)) FROM mart.FactSales)
 UNION ALL
@@ -243,7 +243,7 @@ SELECT 'Rows', 'Factories in DimProduct', '5', (SELECT CAST(COUNT(DISTINCT [Fact
 UNION ALL
 SELECT 'Rows', 'Surplus repeat rows kept in FactSales', '313', (SELECT CAST(COUNT(*) AS VARCHAR(30)) FROM mart.FactSales WHERE [Is Surplus Repeat] = 1);
 
-/* 4.2 Số tổng, clean so với mart. Doanh số được cộng sau khi nối mọi bảng Dim, để lộ ra nếu phép nối nhân dòng. */
+/* 4.2 Totals, clean compared with mart. Sales are summed after joining every Dim table, to reveal a join that multiplies rows. */
 INSERT INTO #model_checks (check_group, check_name, expected_value, actual_value)
 SELECT 'Totals', v.check_name, v.before_value, v.after_value
 FROM (SELECT SUM([Sales]) AS sales, SUM([Units]) AS units, SUM([Cost]) AS cost, SUM([Gross Profit]) AS gp FROM clean.Candy_Sales) AS b
@@ -270,7 +270,7 @@ SELECT 'Totals', 'Estimated Orders, 2024', '1723',
     (SELECT CAST(COUNT(DISTINCT f.[Inferred Order Key]) AS VARCHAR(30))
      FROM mart.FactSales AS f INNER JOIN mart.DimDate AS d ON d.[Date] = f.[Order Date] WHERE d.[Year] = 2024);
 
-/* 4.3 Dựng lại các cột của clean từ mô hình rồi so từng dòng. 0 nghĩa là mô hình không làm sai giá trị nào. */
+/* 4.3 Rebuild the columns of clean from the model and compare row by row. 0 means that the model changed no value. */
 INSERT INTO #model_checks (check_group, check_name, expected_value, actual_value)
 SELECT 'Content', 'Sales rows that differ after rebuilding clean from the model', '0', CAST(COUNT(*) AS VARCHAR(30))
 FROM (
@@ -315,9 +315,9 @@ SELECT 'Content', 'DimDate: first and last date', '2021-01-01 2024-12-31', CONCA
 FROM mart.DimDate;
 
 /*
-4.4 Hình dạng mô hình, đọc từ khóa ngoại thật trong database.
-Truy vấn đệ quy đi từ mỗi bảng cha xuống các bảng con, cũng là hướng bộ lọc truyền trong Power BI.
-Nếu một bảng tới được cùng một bảng khác bằng hai đường, bộ lọc sẽ mơ hồ.
+4.4 Shape of the model, read from the real foreign keys in the database.
+The recursive query walks from each parent table down to its child tables, the direction in which filters flow in Power BI.
+If one table can reach another by two paths, filtering becomes ambiguous.
 */
 WITH relationships AS (
     SELECT referenced_object_id AS parent_id, parent_object_id AS child_id
@@ -352,12 +352,12 @@ SELECT 'Keys', 'Trusted foreign keys in mart', '5', CAST(COUNT(*) AS VARCHAR(30)
 FROM sys.foreign_keys WHERE schema_id = SCHEMA_ID(N'mart') AND is_not_trusted = 0 AND is_disabled = 0;
 
 /*
-4.5 Khả năng đáp ứng B11-B14.
-SQL kiểm tra được mô hình CÓ ĐỦ dữ liệu và quan hệ để tính đúng. Hành vi của slicer, cross-filter và Top N
-phụ thuộc vào measure DAX và cách thiết lập biểu đồ, nên phải kiểm tra lại trong Power BI ở Day 4-5.
+4.5 Support for B11-B14.
+SQL can check that the model HAS the data and relationships needed for correct results. The behavior of slicers, cross-filtering
+and Top N depends on DAX measures and visual settings, so it must be checked again in Power BI on Day 4-5.
 
-#product_2024 bắt đầu từ DimProduct và LEFT JOIN doanh số, nên có đủ 15 sản phẩm (B14).
-Doanh số được cộng trong bảng con trước, để điều kiện năm không loại mất sản phẩm không có giao dịch.
+#product_2024 starts from DimProduct and LEFT JOINs sales, so it has all 15 products (B14).
+Sales are summed in the subquery first, so that the year condition does not remove products without transactions.
 */
 DROP TABLE IF EXISTS #product_2024;
 SELECT
@@ -384,7 +384,7 @@ LEFT JOIN (
     GROUP BY f.[Product ID]
 ) AS s ON s.[Product ID] = p.[Product ID];
 
-/* Doanh số và chỉ tiêu được tổng hợp riêng về cấp Division rồi mới đặt cạnh nhau, không nối hai bảng Fact. */
+/* Sales and targets are aggregated to Division level separately and then placed side by side. The two Fact tables are not joined. */
 DROP TABLE IF EXISTS #division_2024;
 SELECT
     v.[Division] AS division,
@@ -430,13 +430,13 @@ FROM (
     HAVING COUNT(DISTINCT d.[Year]) = 4
 ) AS months_in_all_years
 UNION ALL
-/* YoY: hai năm đều đủ 12 tháng trong DimDate, nên so thẳng tổng của năm 2024 với năm 2023. */
+/* YoY: both years have all 12 months in DimDate, so the 2024 total is compared directly with 2023. */
 SELECT 'YoY', 'Sales growth 2024 vs 2023, %', '27.43',
     CAST(CAST(100.0 * (SUM(CASE WHEN d.[Year] = 2024 THEN f.[Sales] END) / SUM(CASE WHEN d.[Year] = 2023 THEN f.[Sales] END) - 1) AS DECIMAL(9, 2)) AS VARCHAR(30))
 FROM mart.FactSales AS f INNER JOIN mart.DimDate AS d ON d.[Date] = f.[Order Date]
 WHERE d.[Year] IN (2023, 2024);
 
-/* B13: mẫu số và biên chung tính trên cả 15 sản phẩm bằng hàm cửa sổ, trước khi chọn Top 5 hoặc lọc biên thấp. */
+/* B13: the denominator and the overall margin use window functions over all 15 products, before picking the Top 5 or filtering low margins. */
 WITH shares AS (
     SELECT
         total_sales, margin,
@@ -469,7 +469,7 @@ UNION ALL
 SELECT 'B14', 'Products without sales in 2024', '1', CAST(COUNT(*) AS VARCHAR(30))
 FROM #product_2024 WHERE sales_status = 'No sales in period';
 
-/* KẾT QUẢ 1. Toàn bộ phép kiểm tra. */
+/* RESULT 1. All checks. */
 SELECT check_group, check_name, expected_value, actual_value, status FROM #model_checks ORDER BY seq;
 
 IF EXISTS (SELECT 1 FROM #model_checks WHERE status = 'FAIL')
@@ -478,7 +478,7 @@ IF EXISTS (SELECT 1 FROM #model_checks WHERE status = 'FAIL')
 COMMIT TRANSACTION;
 PRINT 'Data modeling completed.';
 
-/* KẾT QUẢ 2. Các quan hệ của mô hình, dùng khi thiết lập Power BI ở Day 4. */
+/* RESULT 2. Relationships of the model, used to set up Power BI on Day 4. */
 SELECT
     OBJECT_NAME(fk.referenced_object_id) AS one_side,
     COL_NAME(c.referenced_object_id, c.referenced_column_id) AS one_side_column,
@@ -489,14 +489,14 @@ INNER JOIN sys.foreign_key_columns AS c ON c.constraint_object_id = fk.object_id
 WHERE fk.schema_id = SCHEMA_ID(N'mart')
 ORDER BY many_side, one_side;
 
-/* KẾT QUẢ 3. Lọc theo Division tác động đồng nhất đến danh mục, doanh số và chỉ tiêu 2024. */
+/* RESULT 3. A Division filter applies consistently to the catalog, sales and the 2024 target. */
 SELECT
     division, catalog_products, sales_lines, actual_sales, sales_target,
     CAST(100.0 * actual_sales / NULLIF(sales_target, 0) AS DECIMAL(9, 2)) AS achievement_pct
 FROM #division_2024
 ORDER BY division;
 
-/* KẾT QUẢ 4. Chọn Sugar vẫn thấy đủ sáu sản phẩm. Biên để trống khi không có doanh số. */
+/* RESULT 4. Selecting Sugar still shows all six products. Margin is blank when there are no sales. */
 SELECT
     product_display_name, sales_lines, total_sales,
     CAST(100.0 * margin AS DECIMAL(9, 2)) AS margin_pct,
