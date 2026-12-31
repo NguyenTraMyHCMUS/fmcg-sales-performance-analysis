@@ -1,0 +1,122 @@
+/// One row per day, 2021-01-01 to 2024-12-31. Marked as the date table.
+table DimDate
+	lineageTag: 8d0dde40-3840-4d6e-b91a-79dd782a85c5
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 4b68a9a2-c1a8-4d08-8266-8ce9076ff777
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 54b9203b-81e4-4a93-b272-ae0ef49e404f
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column 'Quarter Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0a44b721-fca6-4c70-a304-6bc424088ab9
+		summarizeBy: none
+		sourceColumn: Quarter Number
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: string
+		lineageTag: 01e53ef8-73cc-4f5e-a733-81ce5b37b8d5
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3fa7f8b0-0b3e-4c4a-a1cf-f5ecc525facc
+		summarizeBy: none
+		sourceColumn: Month Number
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: 3efe1fe3-2419-4c68-b413-706de0f277c5
+		summarizeBy: none
+		sourceColumn: Month Name
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Short Name'
+		dataType: string
+		lineageTag: d59d9f2d-50d1-4432-a307-fc9a39851a5b
+		summarizeBy: none
+		sourceColumn: Month Short Name
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 76a446e9-aa23-468b-ab97-b046777f9ae8
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Year Quarter'
+		dataType: string
+		lineageTag: 1fac9f79-3133-436a-859b-8d4cace74df2
+		summarizeBy: none
+		sourceColumn: Year Quarter
+
+		annotation SummarizationSetBy = User
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: a0bef21e-29b0-43ae-94de-7259de9c70cc
+		summarizeBy: none
+		sourceColumn: Year Month
+
+		annotation SummarizationSetBy = User
+
+	partition DimDate = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "DimDate"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Date", type date},
+				        {"Year", Int64.Type},
+				        {"Quarter Number", Int64.Type},
+				        {"Quarter", type text},
+				        {"Month Number", Int64.Type},
+				        {"Month Name", type text},
+				        {"Month Short Name", type text},
+				        {"Month Start", type date},
+				        {"Year Quarter", type text},
+				        {"Year Month", type text}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

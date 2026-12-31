@@ -1,0 +1,74 @@
+/// One row per combination of country, region, state, city and postal code.
+table DimGeography
+	lineageTag: 1bf68ab1-ac69-478d-a40a-c7dceec7fcdc
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: d6c649d6-b6db-4010-b214-af97481d8072
+		summarizeBy: none
+		sourceColumn: Geography Key
+
+		annotation SummarizationSetBy = User
+
+	column Country/Region
+		dataType: string
+		lineageTag: bb88df9c-1238-4b5f-8ffe-12462b8f6a9c
+		summarizeBy: none
+		sourceColumn: Country/Region
+
+		annotation SummarizationSetBy = User
+
+	column Region
+		dataType: string
+		lineageTag: 4cff3bd3-d2f8-41de-a62c-ec45ee5483c4
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = User
+
+	column State/Province
+		dataType: string
+		lineageTag: d24c78bb-b6d9-4c89-aa16-c23237333786
+		summarizeBy: none
+		sourceColumn: State/Province
+
+		annotation SummarizationSetBy = User
+
+	column City
+		dataType: string
+		lineageTag: 8c0cbbc1-63dd-48af-8cdd-63c9b888d69e
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = User
+
+	column 'Postal Code'
+		dataType: string
+		lineageTag: c1da4e2c-3091-4892-8f18-eeb1cee1518a
+		summarizeBy: none
+		sourceColumn: Postal Code
+
+		annotation SummarizationSetBy = User
+
+	partition DimGeography = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "DimGeography"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Geography Key", Int64.Type},
+				        {"Country/Region", type text},
+				        {"Region", type text},
+				        {"State/Province", type text},
+				        {"City", type text},
+				        {"Postal Code", type text}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

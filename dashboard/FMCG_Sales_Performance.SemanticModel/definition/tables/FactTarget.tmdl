@@ -1,0 +1,47 @@
+/// One row per Division and year. Annual target only, never allocated to months, regions or products (decision D7).
+table FactTarget
+	lineageTag: 0925d258-38a7-4def-89c7-05ab656da425
+
+	column Division
+		dataType: string
+		isHidden
+		lineageTag: cd37d40f-86be-4297-bd98-a9c2cf44c1fa
+		summarizeBy: none
+		sourceColumn: Division
+
+		annotation SummarizationSetBy = User
+
+	column 'Target Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 21c2e71e-0ba0-42bc-97ba-75a8c1c9e0b1
+		summarizeBy: none
+		sourceColumn: Target Year
+
+		annotation SummarizationSetBy = User
+
+	column Target
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 0a72f612-e051-46da-ad61-832a1b65ac48
+		summarizeBy: sum
+		sourceColumn: Target
+
+		annotation SummarizationSetBy = User
+
+	partition FactTarget = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "FactTarget"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Division", type text},
+				        {"Target Year", Int64.Type},
+				        {"Target", Currency.Type}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

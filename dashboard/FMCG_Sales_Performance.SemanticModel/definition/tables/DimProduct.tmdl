@@ -1,0 +1,86 @@
+/// One row per product in the catalog, including products without sales.
+table DimProduct
+	lineageTag: 8a5459ac-8e5a-442d-ab48-2e919b961973
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: ee1b6ad1-1cb6-4972-87b7-4da391330328
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Name'
+		dataType: string
+		isHidden
+		lineageTag: de2260c1-3bd6-4d05-b914-6de505512fc1
+		summarizeBy: none
+		sourceColumn: Product Name
+
+		annotation SummarizationSetBy = User
+
+	column 'Product Display Name'
+		dataType: string
+		lineageTag: b6f720ab-0a61-4d67-bff5-c68bbea33d6e
+		summarizeBy: none
+		sourceColumn: Product Display Name
+
+		annotation SummarizationSetBy = User
+
+	column Division
+		dataType: string
+		isHidden
+		lineageTag: 9dd4e7aa-93f5-4106-9ae8-e3828bfc3922
+		summarizeBy: none
+		sourceColumn: Division
+
+		annotation SummarizationSetBy = User
+
+	column Factory
+		dataType: string
+		lineageTag: d395442e-54c3-4562-94ac-e52b05287b85
+		summarizeBy: none
+		sourceColumn: Factory
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Price'
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 4052a5e4-6996-4c30-928c-e3a5c619a847
+		summarizeBy: none
+		sourceColumn: Unit Price
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Cost'
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: da13b164-dc94-494f-bcee-8acc3ebd2487
+		summarizeBy: none
+		sourceColumn: Unit Cost
+
+		annotation SummarizationSetBy = User
+
+	partition DimProduct = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "DimProduct"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Product ID", type text},
+				        {"Product Name", type text},
+				        {"Product Display Name", type text},
+				        {"Division", type text},
+				        {"Factory", type text},
+				        {"Unit Price", Currency.Type},
+				        {"Unit Cost", Currency.Type}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

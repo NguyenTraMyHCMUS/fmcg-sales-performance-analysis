@@ -1,0 +1,133 @@
+/// One row per sales line of one product. Includes the 313 suspected repeat rows (decision D2).
+table FactSales
+	lineageTag: 66d43529-7c74-4986-914c-ca194b76b25e
+
+	column 'Row ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 969900e9-399c-4947-92a9-c66d92a501bf
+		summarizeBy: none
+		sourceColumn: Row ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 32070f27-0e91-445b-ac02-a779306e9690
+		summarizeBy: none
+		sourceColumn: Order Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		lineageTag: 825a8bd2-fc06-4acb-bd03-1367f9fba1cd
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 77676fbb-d3f1-4ff0-abfc-d779c34ab441
+		summarizeBy: none
+		sourceColumn: Geography Key
+
+		annotation SummarizationSetBy = User
+
+	column 'Inferred Order Key'
+		dataType: string
+		isHidden
+		lineageTag: 745ab57c-e414-4a16-b773-5b3e2a660e69
+		summarizeBy: none
+		sourceColumn: Inferred Order Key
+
+		annotation SummarizationSetBy = User
+
+	column Units
+		dataType: int64
+		formatString: #,0
+		lineageTag: f6970637-bad7-4da3-afc9-425a382bed3e
+		summarizeBy: sum
+		sourceColumn: Units
+
+		annotation SummarizationSetBy = User
+
+	column Sales
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 5c8cad12-c967-41b2-81ab-09abb30353ad
+		summarizeBy: sum
+		sourceColumn: Sales
+
+		annotation SummarizationSetBy = User
+
+	column Cost
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: fb0ac987-af21-42e8-a9d9-ea2f18e1345c
+		summarizeBy: sum
+		sourceColumn: Cost
+
+		annotation SummarizationSetBy = User
+
+	column 'Gross Profit'
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 8c9fc9cd-73a1-451c-8053-fbe2a7b4d42b
+		summarizeBy: sum
+		sourceColumn: Gross Profit
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Surplus Repeat'
+		dataType: boolean
+		isHidden
+		lineageTag: bc87674b-a32d-421f-80e3-b53da063d138
+		summarizeBy: none
+		sourceColumn: Is Surplus Repeat
+
+		annotation SummarizationSetBy = User
+
+	column 'Is Likely Technical Repeat'
+		dataType: boolean
+		isHidden
+		lineageTag: 03bc27f6-6dee-422a-9d81-d8fdb27596b7
+		summarizeBy: none
+		sourceColumn: Is Likely Technical Repeat
+
+		annotation SummarizationSetBy = User
+
+	partition FactSales = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "FactSales"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Row ID", Int64.Type},
+				        {"Order Date", type date},
+				        {"Product ID", type text},
+				        {"Geography Key", Int64.Type},
+				        {"Inferred Order Key", type text},
+				        {"Units", Int64.Type},
+				        {"Sales", Currency.Type},
+				        {"Cost", Currency.Type},
+				        {"Gross Profit", Currency.Type},
+				        {"Is Surplus Repeat", type logical},
+				        {"Is Likely Technical Repeat", type logical}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

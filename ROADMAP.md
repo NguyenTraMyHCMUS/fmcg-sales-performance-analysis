@@ -52,6 +52,10 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 - Kết nối mô hình Power BI với dữ liệu đã chuẩn bị trong SQL Server. Kiểm tra quan hệ giữa các bảng và cách bộ lọc ảnh hưởng đến kết quả.
 - Viết measure DAX theo các định nghĩa doanh số đã xác minh và xây dựng trang **Sales Overview**. Đối chiếu các số liệu chính và xu hướng với SQL.
 - **Đầu ra** — Trang Sales Overview và các measure DAX được sử dụng trên trang.
+- **Tiến độ**
+  - [x] 4.1 Kết nối SQL Server và thiết lập mô hình Power BI — hoàn thành ngày 2026-12-31, dự án ở [dashboard/](dashboard/README.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
+  - [ ] 4.2 Viết measure DAX và đối chiếu với SQL.
+  - [ ] 4.3 Thiết kế trang Sales Overview.
 
 ## Ngày 5 — Phân tích sản phẩm và chỉ tiêu
 

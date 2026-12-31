@@ -168,14 +168,29 @@ Cái giá là bộ lọc Division đi qua thêm một bảng. Với 15 sản ph�
 
 **Bộ lọc không tác động đến chỉ tiêu.** Vì FactTarget chỉ nối với DimDivision, chọn Year, Country, Region hoặc sản phẩm không làm thay đổi chỉ tiêu. Nếu đặt chỉ tiêu cạnh một sản phẩm hoặc tháng, con số 15.000 của Sugar sẽ lặp lại ở từng dòng. Measure chỉ tiêu phải để trống trong các ngữ cảnh đó (M12–M14 trong [kpi_definitions.md](kpi_definitions.md), mục 3.4).
 
-## 6. Ghi chú khi nối Power BI ở Day 4
+## 6. Thiết lập trong Power BI
 
-- Nạp sáu bảng của schema `mart`. Kiểm tra năm quan hệ khớp mục 3, chiều lọc là Single.
-- Đánh dấu DimDate là bảng ngày, dùng cột `Date`.
-- Sắp xếp `Month Name` và `Month Short Name` theo `Month Number`.
-- Giữ `Postal Code` ở kiểu Text.
-- Dùng `Division` của DimDivision cho mọi slicer và biểu đồ. Ẩn `Division` trong DimProduct và FactTarget để tránh chọn nhầm.
-- Dùng `Product Display Name` để hiển thị. Ẩn các cột khóa, `Product Name` và hai cờ nghi trùng.
+Mô hình Power BI nằm trong [dashboard/](../dashboard/README.md) và đọc sáu bảng của schema `mart`. Cấu trúc và số liệu đã được đối chiếu với SQL Server ([data_validation.md](data_validation.md), phần Day 4).
+
+| Thiết lập | Lựa chọn | Lý do |
+| --- | --- | --- |
+| Cách nạp dữ liệu | Import | Dữ liệu nhỏ và không cập nhật liên tục. Báo cáo chạy nhanh và mở được khi SQL Server không hoạt động |
+| Kết nối | Hai tham số `ServerName` và `DatabaseName` | Đổi máy chủ ở một chỗ, không phải sửa từng bảng. Không ghi tên máy vào Git |
+| Quan hệ | Năm quan hệ ở mục 3, chiều lọc Single | Mỗi bảng Fact chỉ nhận bộ lọc qua một đường |
+| Tự dò quan hệ | Tắt | Power BI không tự thêm quan hệ ngoài thiết kế khi nạp lại dữ liệu |
+| Bảng ngày | DimDate được đánh dấu là bảng ngày qua cột `Date`. Tắt Auto date/time | Các hàm so sánh cùng kỳ dùng một lịch duy nhất. Power BI không tạo thêm bảng ngày ẩn |
+| Thứ tự tháng | `Month Name` và `Month Short Name` xếp theo `Month Number` | Nếu không, tháng sẽ xếp theo bảng chữ cái |
+| Số tiền | Fixed decimal number | Lưu chính xác bốn chữ số lẻ, nên tổng không phát sinh sai số như kiểu số thực |
+| `Postal Code` | Text | Giữ số 0 đầu và mã Canada có chữ cái |
+| Cột cộng dồn | Chỉ `Units`, `Sales`, `Cost`, `Gross Profit` và `Target` | Tránh Power BI tự cộng các cột như `Year` hoặc `Unit Price` |
+
+**Các cột được ẩn** để tránh chọn nhầm khi dựng biểu đồ:
+
+- Các cột khóa trong FactSales, DimProduct và DimGeography.
+- `Division` trong DimProduct và FactTarget. Mọi slicer và biểu đồ dùng `Division` của DimDivision.
+- `Product Name`. Báo cáo hiển thị `Product Display Name`.
+- Hai cờ nghi trùng.
+- `Month Number` và `Quarter Number`, chỉ dùng để sắp xếp hoặc tính toán.
 
 ## 7. Giới hạn
 

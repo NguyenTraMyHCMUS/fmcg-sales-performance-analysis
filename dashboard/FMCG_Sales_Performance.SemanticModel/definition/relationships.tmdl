@@ -1,0 +1,20 @@
+relationship DimDate_FactSales
+	fromColumn: FactSales.'Order Date'
+	toColumn: DimDate.Date
+
+relationship DimGeography_FactSales
+	fromColumn: FactSales.'Geography Key'
+	toColumn: DimGeography.'Geography Key'
+
+relationship DimProduct_FactSales
+	fromColumn: FactSales.'Product ID'
+	toColumn: DimProduct.'Product ID'
+
+relationship DimDivision_DimProduct
+	fromColumn: DimProduct.Division
+	toColumn: DimDivision.Division
+
+relationship DimDivision_FactTarget
+	fromColumn: FactTarget.Division
+	toColumn: DimDivision.Division
+

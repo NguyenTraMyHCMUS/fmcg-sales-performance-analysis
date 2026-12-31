@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "FMCG_Sales_Performance"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2c3d164f-48c8-47e6-9834-53912fa0fdb0"
+  }
+}

@@ -1,0 +1,27 @@
+/// One row per Division. Filters both products and targets. Use this Division in every slicer and visual.
+table DimDivision
+	lineageTag: 36156220-9423-4f8b-92e9-2ecbcdb1956e
+
+	column Division
+		dataType: string
+		isKey
+		lineageTag: 572b238f-61cf-4731-9cca-f1b2675658f0
+		summarizeBy: none
+		sourceColumn: Division
+
+		annotation SummarizationSetBy = User
+
+	partition DimDivision = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(ServerName, DatabaseName, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema = "mart", Item = "DimDivision"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {
+				        {"Division", type text}
+				    })
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

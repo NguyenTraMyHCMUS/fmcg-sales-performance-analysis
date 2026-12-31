@@ -1,0 +1,12 @@
+/// SQL Server instance that hosts FMCG_Sales. Change it in Transform data > Edit parameters.
+expression ServerName = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: cfbf3121-a335-4b7b-8114-2b0062a08173
+
+	annotation PBI_ResultType = Text
+
+/// Database created by sql/01_create_tables.sql.
+expression DatabaseName = "FMCG_Sales" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: a7cead7b-ecfc-4b3c-a691-a6f50144a94a
+
+	annotation PBI_ResultType = Text
+

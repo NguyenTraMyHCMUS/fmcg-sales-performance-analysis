@@ -527,3 +527,42 @@ Chạy sau script 04. Có thể mở tệp trong SSMS và nhấn Execute, hoặc
 sqlcmd -S "<server>\<instance>" -E -b -W -s "|" -i sql\05_data_analysis.sql
 if ($LASTEXITCODE -ne 0) { Write-Host "05_data_analysis.sql failed (exit code $LASTEXITCODE)." }
 ```
+
+## Day 4 – Power BI Data Model
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** mô hình trong [dashboard/](../dashboard/README.md) sau khi nạp dữ liệu từ `FMCG_Sales.mart`. Bước này chỉ kiểm tra dữ liệu và quan hệ, trước khi viết measure.
+
+### Kết luận
+
+- Cả 38 cột của sáu bảng khớp SQL Server về tên và kiểu dữ liệu. Năm quan hệ đúng thiết kế: một–nhiều, lọc một chiều, không có bảng ngày tự tạo.
+- Cả 11 phép so sánh dữ liệu giữa Power BI và SQL đều khớp.
+- B11–B14 vẫn chưa được nghiệm thu, vì chưa có measure và biểu đồ.
+
+### Đối chiếu dữ liệu
+
+Mỗi phép chạy một truy vấn DAX trên mô hình đang mở và một truy vấn SQL trên `mart` trong cùng điều kiện, rồi so từng ô. Sáu phép đầu so Sales, Units, Cost, Gross Profit, số dòng và số đơn ước tính.
+
+| Phép so sánh | Số dòng được so | Kết quả |
+| --- | ---: | --- |
+| Tổng toàn bộ dữ liệu | 1 | Khớp |
+| Lọc qua DimDate: năm và tháng | 48 | Khớp |
+| Lọc qua DimGeography: năm, quốc gia và khu vực | 26 | Khớp |
+| Lọc qua DimProduct: năm, sản phẩm và nhà máy | 51 | Khớp |
+| Lọc qua DimDivision: năm và Division | 12 | Khớp |
+| Lọc kết hợp: 2024, Pacific, Chocolate | 1 | Khớp |
+| Chọn một Division: số sản phẩm, doanh số 2024 và chỉ tiêu | 3 | Khớp |
+| Lọc năm, khu vực hoặc sản phẩm: chỉ tiêu vẫn là 45.000 | 1 | Khớp |
+| Nội dung DimProduct | 15 | Khớp |
+| Mã bưu chính có số 0 đầu | 1 | Khớp |
+| Dòng bán hàng không khớp với bảng Dim nào | 1 | Khớp, không có dòng nào |
+
+| Bảng | Số dòng trong Power BI | Số dòng trong SQL |
+| --- | ---: | ---: |
+| FactSales | 10.194 | 10.194 |
+| FactTarget | 3 | 3 |
+| DimDate | 1.461 | 1.461 |
+| DimProduct | 15 | 15 |
+| DimDivision | 3 | 3 |
+| DimGeography | 655 | 655 |
+
+Chỉ tiêu giữ nguyên 45.000 khi lọc theo năm hoặc sản phẩm là hành vi đúng của mô hình, vì FactTarget chỉ nối với DimDivision. Measure chỉ tiêu ở Day 5 phải để trống trong các ngữ cảnh đó.
