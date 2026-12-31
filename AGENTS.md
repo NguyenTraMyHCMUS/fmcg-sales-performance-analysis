@@ -8,7 +8,7 @@ Xây dựng dự án portfolio ứng tuyển Data Analyst Intern với bộ dữ
 
 - Dùng SQL Server và T-SQL để nạp, kiểm tra, làm sạch, mô hình hóa và phân tích dữ liệu. Đặt các script trong `sql/` theo thứ tự chạy.
 - Dùng Power BI và DAX để xây dựng báo cáo và các measure. Lưu tệp báo cáo trong `dashboard/` và hình ảnh trình bày trong `images/`.
-- Dùng Excel để đối chiếu độc lập một số bản ghi hoặc số liệu tổng hợp. Lưu dữ liệu trung gian trong `data/processed/`.
+- Dùng Excel để đối chiếu độc lập một số bản ghi hoặc số liệu tổng hợp. Lưu workbook đối chiếu trong `excel/` và dữ liệu trung gian trong `data/processed/`.
 - Lưu yêu cầu nghiệp vụ, định nghĩa trường dữ liệu và KPI, kết quả kiểm chứng và nhận định kinh doanh trong `docs/`. Theo dõi kế hoạch bảy ngày trong `ROADMAP.md`.
 
 ## Quy ước ngôn ngữ

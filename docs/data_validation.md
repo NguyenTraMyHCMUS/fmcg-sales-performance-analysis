@@ -793,3 +793,151 @@ Trên một bản sao của báo cáo, toàn bộ thiết lập chặn tương t
 - Chỉ tiêu theo năm dương lịch và gồm cả Canada là giả định (A1, A2), được ghi trên trang.
 - Các điểm lũy kế trên trang được so qua chiều cao, sai lệch tối đa 0,1 pixel. Giá trị chính xác được đối chiếu ở tầng measure.
 - Bài thử chạy trên Power BI Desktop, chưa thử trên Power BI Service.
+
+## Day 6 – Đối chiếu Excel, SQL và Power BI
+
+**Ngày chạy:** 2026-12-31. **Phạm vi:** số liệu của Q1–Q11, 24 bản ghi mẫu và ba trang báo cáo. **Workbook:** [sales_validation.xlsx](../excel/sales_validation.xlsx), cách đọc và tạo lại ở [excel/README.md](../excel/README.md).
+
+### Kết luận
+
+- 576 phép so sánh, **0 phép kiểm tra FAIL**. Kết quả này nghĩa là mọi chênh lệch nằm trong ngưỡng chấp nhận, không phải mọi số giống hệt nhau. So với SQL vẫn có chênh lệch do làm tròn, tối đa 0,0030 với số tiền và 0,0050 điểm phần trăm với tỷ lệ.
+- Trong 576 phép, 524 phép so được với cả SQL và Power BI, 42 phép chỉ với SQL và 10 phép chỉ với Power BI.
+- 24 bản ghi mẫu có 960 phép so sánh từng trường, gồm 552 với `clean` và 408 với `mart`: 0 phép kiểm tra FAIL.
+- Ba trang báo cáo được mở lại từ bản đã lưu và thử lại. Trong 5.770 phép kiểm tra trên trang và 13.995 phép ở tầng measure có 0 phép kiểm tra FAIL.
+- Tám trong chín tiêu chí nghiệm thu đạt. Tiêu chí số 5 chờ Day 6.2.
+- Ngoài chênh lệch do làm tròn, không phát hiện khác biệt nào chưa được ghi nhận. Các khác biệt giữa nguồn và mô hình đều là quyết định đã ghi từ trước.
+
+### Excel tính độc lập như thế nào?
+
+- Bốn sheet `src_*` chép từ CSV. Cả 183.632 ô, kể cả dòng tiêu đề, đã được so lại với CSV: 0 phép kiểm tra FAIL. Cách đếm này khác Day 2, xem phần Số ô dữ liệu ở Day 2 và Day 6.
+- Mọi KPI là công thức Excel trên `src_*`. Division chuẩn, nhà máy, khóa đơn hàng suy luận và cờ dòng lặp cũng được Excel tự tính cho từng dòng.
+- Không sheet tính toán nào đọc kết quả của SQL hoặc Power BI. Hai nguồn này chỉ được dùng ở cột so sánh.
+- Số của SQL lấy từ lần chạy mới của [05_data_analysis.sql](../sql/05_data_analysis.sql). Riêng các tổ hợp bộ lọc dùng truy vấn trực tiếp trên `mart`. Số của Power BI lấy bằng DAX từ các measure của báo cáo, trong cùng điều kiện lọc.
+- Giới hạn: ba công cụ dùng chung CSV và chung định nghĩa KPI. Kết quả khớp cho thấy ba công cụ tính giống nhau, không chứng minh dữ liệu nguồn hoặc định nghĩa KPI đúng.
+
+### Số ô dữ liệu ở Day 2 và Day 6
+
+Khi nạp staging ở Day 2, phép so từng ô với CSV báo 183.603 ô. Day 6 báo 183.632 ô. Hai con số chênh 29 vì cách đếm khác nhau, không phải vì dữ liệu thay đổi.
+
+- Day 2 so các bảng trong SQL Server với CSV. Tên cột thuộc cấu trúc bảng, không phải dữ liệu, nên không được đếm.
+- Day 6 so các sheet `src_*` với CSV. Dòng tiêu đề cũng là ô trong sheet, nên được đếm.
+
+| Tệp | Số dòng | Số cột | Ô dữ liệu (Day 2) | Ô tiêu đề | Tổng (Day 6) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Candy_Sales | 10.194 | 18 | 183.492 | 18 | 183.510 |
+| Candy_Products | 15 | 6 | 90 | 6 | 96 |
+| Candy_Factories | 5 | 3 | 15 | 3 | 18 |
+| Candy_Targets | 3 | 2 | 6 | 2 | 8 |
+| **Tổng** | | **29** | **183.603** | **29** | **183.632** |
+
+### Kết quả theo câu hỏi
+
+| Câu hỏi | Nội dung | Số phép | FAIL | Không có số đối chiếu |
+| --- | --- | ---: | ---: | --- |
+| Q1 | Toàn công ty theo năm | 25 | 0 | |
+| Q2 | 48 tháng, tỷ trọng quý, số năm trên trung bình tháng | 76 | 0 | 28 số không có trong Power BI |
+| Q3 | Bốn khu vực theo năm và theo quý | 60 | 0 | |
+| Q4 | Đơn hàng và AOV ước tính | 14 | 0 | |
+| Q5 | Xếp hạng, tỷ trọng, mức tập trung | 111 | 0 | 4 số Top 1 không có trong Power BI |
+| Q6 | Sản phẩm dưới biên chung | 43 | 0 | 10 số không có trong SQL, vì SQL chỉ liệt kê sản phẩm dưới biên chung |
+| Q7 | Ảnh hưởng của cơ cấu sản phẩm | 17 | 0 | |
+| Q8 | Nhà máy | 25 | 0 | 10 số đếm sản phẩm không có trong Power BI |
+| Q9 | Thực tế và chỉ tiêu | 20 | 0 | |
+| Q10 | Sản phẩm trong Division | 30 | 0 | |
+| Q11 | Doanh số lũy kế, tháng chạm mốc | 52 | 0 | |
+| Bộ lọc | KPI ở 13 tổ hợp Year, Country, Region và Division | 103 | 0 | |
+| | **Tổng** | **576** | **0** | **52** |
+
+Ngưỡng chấp nhận: số dòng, số lượng, số đơn, thứ hạng và trạng thái phải khớp tuyệt đối. Số tiền lệch tối đa 0,01 và tỷ lệ lệch tối đa 0,01 điểm phần trăm.
+
+| Chênh lệch tuyệt đối lớn nhất | So với SQL | So với Power BI |
+| --- | ---: | ---: |
+| Số nguyên | 0 | 0 |
+| Số tiền | 0,0030 | Dưới 10⁻¹² |
+| Tỷ lệ (điểm phần trăm) | 0,0050 | Dưới 10⁻¹² |
+| Biên so với biên chung, Mix Effect (điểm phần trăm) | 0,0049 | Dưới 10⁻¹² |
+
+Phần lệch với SQL đến từ việc script SQL in tỷ lệ và AOV với hai chữ số thập phân. Power BI trả đủ số lẻ, nên so với Excel chỉ còn sai số dấu phẩy động của máy tính.
+
+### Bản ghi mẫu
+
+Mẫu được chọn theo quy tắc cố định, không chọn bằng tay. Excel tìm lại cùng các `Row ID` bằng công thức. Có 25 vị trí mẫu, ứng với 24 bản ghi, vì `Row ID` 1 thỏa hai quy tắc.
+
+| Quy tắc | Row ID |
+| --- | --- |
+| Lấy đều theo `Row ID`, mỗi 1.019 dòng một bản ghi | 1, 1020, 2039, 3058, 4077, 5096, 6115, 7134, 8153, 9172 |
+| Mọi dòng có Division khác danh mục | 192, 228, 2717, 6737, 6913, 7380 |
+| Cặp lặp đầu tiên | 40, 42 |
+| Dòng nghi lặp kỹ thuật từ Day 1 | 1700 |
+| Canada, mã bưu chính bắt đầu bằng 0 | 62, 99 |
+| Ngày đặt hàng sớm nhất và muộn nhất | 1, 10187 |
+| Doanh số lớn nhất, tên sản phẩm thiếu dấu cách | 366, 4 |
+
+`Row ID` 1700 là giá trị nhập cố định duy nhất, vì kết luận của Day 1 dựa trên tập tham chiếu ngoài.
+
+| Nhóm trường | Cách xử lý | Kết quả |
+| --- | --- | --- |
+| 17 cột nguồn ngoài `Row ID` | Giữ nguyên giá trị ở `clean`. Cột Division được đổi tên thành Source Division | Khớp |
+| Order ID, Ship Date, Ship Mode, Customer ID, Source Division | Chỉ giữ ở `clean`, không đưa vào `mart` | Đúng thiết kế |
+| Standard Division | Đổi có chủ đích ở sáu dòng Fizzy Lifting Drinks: Sugar thành Other (D4) | Khớp |
+| Product Display Name | Thêm dấu cách trong tên Scrumdiddlyumptious, chỉ để hiển thị. Có ở bốn dòng của mẫu | Khớp |
+| Khóa đơn hàng suy luận và các cờ | Cột do dự án thêm vào | Khớp |
+
+### Chênh lệch và cách xử lý
+
+| Chênh lệch | Độ lớn | Quyết định |
+| --- | ---: | --- |
+| Division trong Candy_Sales khác Candy_Products | 6 dòng, trong đó 26,25 doanh số thuộc năm 2024 | Dùng danh mục sản phẩm (D4). Nếu dùng Candy_Sales, 26,25 sẽ chuyển từ Other sang Sugar, tổng công ty không đổi |
+| Tên hiển thị khác tên nguồn | 1 sản phẩm | Chỉ sửa ở cột hiển thị |
+| Dòng lặp lại 17 cột ngoài `Row ID` | 313 dòng, 3.499,51 doanh số | Giữ trong mọi tổng (D2) |
+| Ship Date cách Order Date 2.000–2.011 ngày | Cả 10.194 dòng | Không dùng cho KPI nào |
+
+### Chín tiêu chí nghiệm thu
+
+| Số | Tiêu chí | Kết quả | Bằng chứng |
+| ---: | --- | --- | --- |
+| 1 | Ba trang trả lời đủ các câu hỏi Must | Đạt | Q1–Q3 ở Sales Overview, Q5–Q6 ở Product Performance, Q9–Q10 ở Target Performance |
+| 2 | Tổng toàn bộ dữ liệu khớp SQL | Đạt | 141.783,63, 38.654 và 93.442,80 ở cả ba công cụ |
+| 3 | Estimated Orders | Đạt | 5.111 toàn bộ dữ liệu, 1.723 trong năm 2024 |
+| 4 | Thực tế và chỉ tiêu 2024 | Đạt | 46.968,11 và 45.000 |
+| 5 | Nhận định nêu đủ chỉ số, phạm vi, thời gian, giới hạn và truy vấn SQL | **Chờ 6.2** | |
+| 6 | Giao diện tiếng Anh, giả định ghi trên trang | Đạt | Đã xem lại cả ba trang |
+| 7 | Chọn Sugar trên trang Target Performance | Đạt | KPI công ty và ba Division không đổi. Sáu sản phẩm, tổng 117,40, Fun Dip bằng 0. Đã thử bằng slicer và bằng biểu đồ |
+| 8 | Bật Top 5 ở năm 2024 | Đạt | 92,36% và biên chung 65,90% |
+| 9 | Biểu đồ tháng luôn đủ bốn năm | Đạt | Đã thử với từng năm từ 2021 đến 2024 và khi không chọn năm |
+
+### Thử lại báo cáo
+
+Bản sao của báo cáo đã lưu được mở trong Power BI Desktop. Bài thử bấm slicer, bảng và biểu đồ, rồi so số đang hiển thị với SQL.
+
+| Phần | Số phép | FAIL |
+| --- | ---: | ---: |
+| Trang Sales Overview | 705 | 0 |
+| Trang Product Performance | 2.398 | 0 |
+| Trang Target Performance | 2.667 | 0 |
+| Measure của Day 4 và Sample Warning | 1.481 | 0 |
+| Measure của Day 5 | 12.514 | 0 |
+
+### Workbook có bắt được lỗi không?
+
+Mỗi lỗi được tạo trên một bản sao tạm. Kết quả chung chuyển sang FAIL ở cả bảy trường hợp, và trở lại PASS khi hoàn tác.
+
+| Lỗi cố ý | Nơi báo lỗi |
+| --- | --- |
+| Tăng Sales của một dòng nguồn thêm 0,02 | 17 phép ở `reconciliation`, bản ghi mẫu, tiêu chí 2 và 4 |
+| Sửa City của một dòng nguồn | Bản ghi mẫu |
+| Đổi Division của Fizzy Lifting Drinks trong danh mục | 54 phép ở `reconciliation`, tiêu chí 7 |
+| Sửa một số của SQL | 1 phép ở `reconciliation`. Số của Excel không đổi |
+| Xóa một số của Power BI | Phép kiểm tra số lượng so sánh |
+| Sửa một giá trị của `clean` | Bản ghi mẫu |
+| Sửa một giá trị của `mart` | Bản ghi mẫu |
+
+### Lỗi phát hiện khi thử và cách xử lý
+
+Hai bài thử của trang Product Performance dừng ở lần chạy đầu, vì chúng bắt đầu khi báo cáo đang ở trang Target Performance. Đây là lỗi thứ tự chạy của bài thử, không phải lỗi của báo cáo. Khi bắt đầu ở đúng trang, 2.398 phép có 0 phép kiểm tra FAIL.
+
+### Giới hạn
+
+- Workbook chỉ được kiểm thử trên một phiên bản: Microsoft 365 trên Windows, bản 64-bit, phiên bản 16.0 build 20625. Excel 2010 trở lên cho Windows là mức tương thích dự kiến, suy ra từ các hàm đã dùng và chưa được kiểm thử.
+- Số tham chiếu trong `ref_*` là giá trị tại ngày chạy. Khi dữ liệu hoặc measure thay đổi, cần tạo lại workbook.
+- Phản ứng của trang (tiêu chí 1, 6 và 9, cùng thao tác bấm ở tiêu chí 7 và 8) được thử trên Power BI Desktop, không phải bằng công thức Excel.

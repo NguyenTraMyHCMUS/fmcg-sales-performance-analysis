@@ -72,7 +72,10 @@ Kế hoạch gồm 7 ngày với tổng cộng 31 giờ, sử dụng bộ dữ l
 
 - Đối chiếu Power BI và SQL theo cùng điều kiện lọc và kỳ. Dùng Excel để kiểm tra mẫu một số bản ghi hoặc số liệu tổng hợp, thử các tương tác trên báo cáo và xử lý hoặc ghi lại chênh lệch.
 - Viết nhận định dựa trên kết quả đã kiểm chứng, nêu rõ chỉ số, nhóm được phân tích, thời gian, ý nghĩa đối với quyết định kinh doanh và giới hạn.
-- **Đầu ra** — `docs/data_validation.md` và `docs/business_insights.md`.
+- **Đầu ra** — `docs/data_validation.md`, `excel/sales_validation.xlsx` và `docs/business_insights.md`.
+- **Tiến độ**
+  - [x] 6.1 Data Validation — hoàn thành ngày 2026-12-31, workbook ở [excel/](excel/README.md), kết quả đối chiếu ở [docs/data_validation.md](docs/data_validation.md).
+  - [ ] 6.2 Business Insights — chưa bắt đầu. Tiêu chí nghiệm thu số 5 chờ bước này.
 
 ## Ngày 7 — Hoàn thiện tài liệu và portfolio
 
